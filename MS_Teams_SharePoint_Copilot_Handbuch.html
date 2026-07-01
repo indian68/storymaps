@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microsoft 365 Handbuch: MS Teams, SharePoint und Copilot</title>
+    <style>
+        :root {
+            --primary-color: #505c93; /* Teams purple */
+            --secondary-color: #03787c; /* SharePoint teal */
+            --bg-color: #f5f5f5;
+            --text-color: #242424;
+            --sidebar-bg: #ffffff;
+            --border-color: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+        }
+
+        /* Sidebar styling for ToC */
+        .sidebar {
+            width: 300px;
+            background-color: var(--sidebar-bg);
+            height: 100vh;
+            position: fixed;
+            overflow-y: auto;
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+        }
+
+        .sidebar h2 {
+            font-size: 1.2rem;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        .sidebar ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .sidebar li {
+            margin-bottom: 10px;
+        }
+
+        .sidebar a {
+            text-decoration: none;
+            color: var(--text-color);
+            font-size: 0.95rem;
+            display: block;
+            padding: 5px 8px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .sidebar a:hover {
+            background-color: rgba(80, 92, 147, 0.1);
+            color: var(--primary-color);
+        }
+
+        /* Main content styling */
+        .content {
+            margin-left: 340px; /* sidebar width + padding */
+            padding: 40px;
+            max-width: 900px;
+            background-color: white;
+            min-height: 100vh;
+            box-shadow: -2px 0 5px rgba(0,0,0,0.05);
+        }
+
+        h1, h2, h3, h4 {
+            color: var(--primary-color);
+            margin-top: 1.5em;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            border-bottom: 3px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 5px;
+        }
+
+        h3 {
+            font-size: 1.3rem;
+            color: var(--secondary-color);
+        }
+
+        a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        code {
+            background-color: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: Consolas, monospace;
+            font-size: 0.9em;
+        }
+
+        ul, ol {
+            padding-left: 25px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        hr {
+            border: 0;
+            height: 1px;
+            background-color: var(--border-color);
+            margin: 30px 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 800px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+                padding: 15px;
+                box-sizing: border-box;
+            }
+            .content {
+                margin-left: 0;
+                padding: 20px;
+                width: 100%;
+                box-sizing: border-box;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar for interactive Table of Contents -->
+    <nav class="sidebar">
+        <h2>Inhaltsverzeichnis</h2>
+        <ul>
+            <li><a href="#1-microsoft-teams-grundlagen-bis-expertenwissen">1. Microsoft Teams</a></li>
+            <li><a href="#2-die-kombination-ms-teams-und-sharepoint">2. Teams & SharePoint</a></li>
+            <li><a href="#3-suchen-und-finden-suchfunktionen-in-m365">3. Suchfunktionen</a></li>
+            <li><a href="#4-microsoft-copilot-in-teams">4. Microsoft Copilot</a></li>
+            <li><a href="#5-weiterführende-links-und-ressourcen">5. Ressourcen & Links</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="content">
+        <h1 id="microsoft-365-umfassendes-handbuch-zu-ms-teams-sharepoint-und-copilot">Microsoft 365: Umfassendes Handbuch zu MS Teams, SharePoint und Copilot</h1>
+<p>Dieses Dokument dient sowohl als <strong>Einstiegshilfe für Anfänger</strong> als auch als <strong>detailliertes Nachschlagewerk für Fortgeschrittene und Experten</strong>. Es behandelt die Kernfunktionen von Microsoft Teams, die tiefe Integration von SharePoint, die vielfältigen Suchmöglichkeiten in der M365-Welt sowie den Einsatz der künstlichen Intelligenz (Microsoft Copilot).</p>
+<hr>
+<h2 id="inhaltsverzeichnis">Inhaltsverzeichnis</h2>
+<ol>
+<li><a href="#1-microsoft-teams-grundlagen-bis-expertenwissen">Microsoft Teams: Grundlagen bis Expertenwissen</a></li>
+<li><a href="#2-die-kombination-ms-teams-und-sharepoint">Die Kombination: MS Teams und SharePoint</a></li>
+<li><a href="#3-suchen-und-finden-suchfunktionen-in-m365">Suchen und Finden: Suchfunktionen in M365</a></li>
+<li><a href="#4-microsoft-copilot-in-teams">Microsoft Copilot in Teams</a></li>
+<li><a href="#5-weiterf%C3%BChrende-links-und-ressourcen">Weiterführende Links und Ressourcen</a></li>
+</ol>
+<hr>
+<h2 id="1-microsoft-teams-grundlagen-bis-expertenwissen">1. Microsoft Teams: Grundlagen bis Expertenwissen</h2>
+<p>Microsoft Teams ist der zentrale Knotenpunkt für die Zusammenarbeit in Microsoft 365. Es vereint Chats, Online-Besprechungen, Dateifreigaben und Geschäftsanwendungen in einem gemeinsamen Arbeitsbereich.</p>
+<h3 id="1-1-navigation-und-benutzeroberfl-che-grundlagen-">1.1 Navigation und Benutzeroberfläche (Grundlagen)</h3>
+<p>Die linke Navigationsleiste ist das Herzstück von Teams:</p>
+<ul>
+<li><strong>Aktivität:</strong> Ein Feed aller wichtigen Benachrichtigungen (@Erwähnungen, Antworten, verpasste Anrufe).</li>
+<li><strong>Chat:</strong> 1:1-Gespräche oder Gruppenchats. Ideal für schnelle, informelle Absprachen.</li>
+<li><strong>Teams:</strong> Der Bereich für die strukturierte Zusammenarbeit in Kanälen (Channels).</li>
+<li><strong>Kalender:</strong> Synchronisiert mit Outlook. Hier können Besprechungen geplant und gestartet werden.</li>
+<li><strong>Anrufe:</strong> Eine vollwertige Telefonie-Lösung (falls im Unternehmen konfiguriert).</li>
+<li><strong>Dateien:</strong> Schnellzugriff auf zuletzt verwendete M365-Dateien und den persönlichen OneDrive.</li>
+</ul>
+<h3 id="1-2-strukturierung-von-teams-und-kan-len-fortgeschritten-">1.2 Strukturierung von Teams und Kanälen (Fortgeschritten)</h3>
+<ul>
+<li><strong>Teams:</strong> Stellen in der Regel Abteilungen (z. B. &quot;Marketing&quot;), Projekte (z. B. &quot;Projekt X&quot;) oder Standorte dar.</li>
+<li><strong>Kanäle:</strong> Unterteilen ein Team in spezifische Themenbereiche.<ul>
+<li><em>Standardkanäle:</em> Für alle Teammitglieder sichtbar.</li>
+<li><em>Private Kanäle:</em> Nur für ausgewählte Mitglieder des Teams sichtbar (erstellen eine separate SharePoint-Website im Hintergrund).</li>
+<li><em>Freigegebene Kanäle (Shared Channels / B2B Direct Connect):</em> Erlauben die Zusammenarbeit mit Personen außerhalb des Teams oder sogar außerhalb der Organisation, ohne diese als Gast in das gesamte Team einladen zu müssen.</li>
+</ul>
+</li>
+</ul>
+<p><strong>Best Practice:</strong> Erstellen Sie nicht für jede Kleinigkeit ein neues Team. Nutzen Sie stattdessen Kanäle innerhalb bestehender Teams, um die Übersichtlichkeit zu wahren.</p>
+<h3 id="1-3-apps-und-registerkarten-expertenwissen-">1.3 Apps und Registerkarten (Expertenwissen)</h3>
+<p>Jeder Kanal besitzt standardmäßig die Registerkarten &quot;Beiträge&quot; und &quot;Dateien&quot;.</p>
+<ul>
+<li>Über das <strong>&quot;+&quot; Symbol</strong> können Sie weitere Apps als Registerkarten anheften (z. B. Microsoft Planner für Aufgaben, OneNote für Besprechungsnotizen, Power BI für Dashboards).</li>
+<li><strong>Automatisierungen:</strong> Mit <em>Power Automate</em> können Sie Workflows erstellen (z. B. &quot;Sende eine Nachricht in diesen Kanal, wenn eine neue E-Mail mit einem bestimmten Betreff eingeht&quot;).</li>
+</ul>
+<hr>
+<h2 id="2-die-kombination-ms-teams-und-sharepoint">2. Die Kombination: MS Teams und SharePoint</h2>
+<p>Die größte Stärke von Microsoft 365 liegt im nahtlosen Zusammenspiel der Dienste. Teams ist im Wesentlichen das &quot;Frontend&quot; (die Benutzeroberfläche), während SharePoint im Hintergrund als leistungsstarkes &quot;Backend&quot; (die Dateispeicherung und -verwaltung) agiert.</p>
+<h3 id="2-1-das-grundlegende-zusammenspiel-verstehen">2.1 Das grundlegende Zusammenspiel verstehen</h3>
+<p><strong>Wichtigste Regel:</strong> Jedes Mal, wenn Sie ein neues Team in Microsoft Teams erstellen, wird im Hintergrund automatisch eine verbundene SharePoint-Teamwebsite erstellt.</p>
+<ul>
+<li>Der Reiter <strong>&quot;Dateien&quot;</strong> in einem Teams-Kanal ist physisch nichts anderes als ein <strong>Ordner in der Standard-Dokumentenbibliothek</strong> dieser SharePoint-Website.</li>
+<li>Alle Dokumente, die in Teams hochgeladen werden, liegen sicher versioniert in SharePoint.</li>
+</ul>
+<h3 id="2-2-sharepoint-in-teams-einbinden-fortgeschritten-">2.2 SharePoint in Teams einbinden (Fortgeschritten)</h3>
+<p>Sie können nicht nur Dateien austauschen, sondern das volle Potenzial von SharePoint in Teams holen:</p>
+<ul>
+<li><strong>SharePoint-Seiten als Registerkarte:</strong> Wenn Sie im Intranet (SharePoint) eine schöne News-Seite oder ein Dashboard gebaut haben, klicken Sie im Teams-Kanal auf <code>+</code> -&gt; <code>SharePoint</code> -&gt; <code>Seiten</code> und wählen die Seite aus. So müssen Nutzer Teams nicht verlassen, um Intranet-Artikel zu lesen.</li>
+<li><strong>SharePoint-Listen:</strong> Hervorragend geeignet zur Verwaltung von strukturierten Daten (z. B. Inventar, Urlaubsanträge, Issue-Tracking). Sie können Listen über die App &quot;Lists&quot; direkt als Registerkarte in Teams anheften.</li>
+</ul>
+<h3 id="2-3-dateisynchronisation-mit-dem-datei-explorer-expertenwissen-">2.3 Dateisynchronisation mit dem Datei-Explorer (Expertenwissen)</h3>
+<p>Anstatt Dokumente immer im Browser oder in der Teams-App zu öffnen, können Sie SharePoint-Bibliotheken lokal synchronisieren:</p>
+<ol>
+<li>Navigieren Sie in Teams zum Reiter &quot;Dateien&quot;.</li>
+<li>Klicken Sie auf &quot;Synchronisieren&quot; (oder &quot;Verknüpfung zu OneDrive hinzufügen&quot;).</li>
+<li>Die Dateien erscheinen nun direkt im Windows Datei-Explorer.
+<em>(Hinweis: Dateien bleiben in der Cloud, durch &quot;Files On-Demand&quot; wird lokaler Speicherplatz gespart. Änderungen werden automatisch synchronisiert).</em></li>
+</ol>
+<hr>
+<h2 id="3-suchen-und-finden-suchfunktionen-in-m365">3. Suchen und Finden: Suchfunktionen in M365</h2>
+<p>Die Suchfunktion in M365 ist stark kontextbezogen und durch den <em>Microsoft Graph</em> personalisiert.</p>
+<h3 id="3-1-suchen-in-microsoft-teams">3.1 Suchen in Microsoft Teams</h3>
+<p>Die Suchleiste befindet sich zentral am oberen Bildschirmrand.</p>
+<ul>
+<li><strong>Einfache Suche:</strong> Begriff eingeben. Teams durchsucht Nachrichten, Personen und Dateien.</li>
+<li><strong>Tastenkombination:</strong> <code>Strg + F</code> (oder <code>Cmd + F</code> beim Mac). Wenn Sie sich in einem Chat oder Kanal befinden, sucht <code>Strg + F</code> <strong>nur</strong> innerhalb dieses spezifischen Chats/Kanals.</li>
+<li><strong>Filter nutzen:</strong> Nach der Suche (Enter drücken) können Sie rechts auf &quot;Filter&quot; klicken, um nach Absender (&quot;Von&quot;), Zeitraum (&quot;Datum&quot;) oder Team/Kanal zu filtern.</li>
+<li><strong>Befehle (Slash-Commands):</strong> Tippen Sie <code>/</code> in die Suchleiste, um Schnellaktionen auszuführen (z. B. <code>/verfügbar</code>, um den Status zu ändern, oder <code>/ungelesen</code>, um alle neuen Nachrichten zu sehen).</li>
+<li><strong>Platzhalter (Wildcards):</strong> Verwenden Sie ein Sternchen <code>*</code>, wenn Sie nur Teile eines Wortes kennen (z. B. <code>Projekt*</code> findet Projekte, Projektplan, Projektmanagement).</li>
+</ul>
+<h3 id="3-2-suchen-in-sharepoint-microsoft-search-">3.2 Suchen in SharePoint (Microsoft Search)</h3>
+<ul>
+<li>Wenn Sie in SharePoint suchen (Leiste ganz oben), ist die Suche intelligenter und umfassender.</li>
+<li>Sie durchsucht nicht nur Dateinamen, sondern mittels <strong>Volltextsuche</strong> auch den <em>Inhalt</em> von Dokumenten (Word, PDF, PowerPoint).</li>
+<li>SharePoint nutzt <em>Microsoft Search</em>, welches auch in Bing (sofern im Unternehmen aktiviert) integriert ist, sodass Sie M365-Daten direkt über den Browser finden können.</li>
+</ul>
+<h3 id="3-3-suchen-und-analysieren-mit-microsoft-copilot">3.3 Suchen und Analysieren mit Microsoft Copilot</h3>
+<p>Mit der Einführung von Copilot für Microsoft 365 verändert sich das Suchen radikal – vom reinen &quot;Suchen&quot; hin zum &quot;Fragen&quot;:</p>
+<ul>
+<li>Öffnen Sie die Copilot-App (M365 Chat) in Teams.</li>
+<li>Anstatt nach einem Dateinamen zu suchen, können Sie <strong>natürlichsprachliche Prompts</strong> verwenden.</li>
+<li><em>Beispiele für Prompts:</em><ul>
+<li><em>&quot;Fasse alle E-Mails und Teams-Chats zusammen, die ich diese Woche mit [Person X] zum Thema [Projekt Y] hatte.&quot;</em></li>
+<li><em>&quot;Finde das PDF-Dokument über die neuen Sicherheitsrichtlinien, das letzte Woche im Marketing-Kanal geteilt wurde, und nenne mir die drei wichtigsten Punkte daraus.&quot;</em></li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="4-microsoft-copilot-in-teams">4. Microsoft Copilot in Teams (Expertenwissen)</h2>
+<p>Microsoft Copilot ist ein KI-Assistent, der auf Large Language Models (LLMs) basiert und durch den Microsoft Graph strikt auf Ihre Unternehmensdaten und Berechtigungen beschränkt ist. (Voraussetzung: Entsprechende Copilot-Lizenz).</p>
+<h3 id="4-1-copilot-im-chat">4.1 Copilot im Chat</h3>
+<ul>
+<li><strong>Nachrichten zusammenfassen:</strong> In einem sehr langen Chat können Sie Copilot bitten: &quot;Fasse das bisher Besprochene zusammen.&quot;</li>
+<li><strong>Antworten entwerfen:</strong> Copilot kann helfen, Antworten professionell umzuformulieren oder basierend auf Kontext eine Antwort zu generieren.</li>
+</ul>
+<h3 id="4-2-copilot-in-besprechungen-meetings-">4.2 Copilot in Besprechungen (Meetings)</h3>
+<p>Dies ist eine der mächtigsten Funktionen.</p>
+<ul>
+<li><strong>Mit Transkription:</strong> Wenn eine Teams-Besprechung aufgezeichnet/transkribiert wird, kann Copilot während und nach dem Meeting gefragt werden:<ul>
+<li><em>&quot;Welche Entscheidungen wurden bisher getroffen?&quot;</em></li>
+<li><em>&quot;Welche Aufgaben wurden mir zugewiesen?&quot;</em></li>
+<li><em>&quot;Wie war die Stimmung von [Person] bezüglich des Budgets?&quot;</em></li>
+</ul>
+</li>
+<li><strong>OHNE Transkription (Sicherheits-Feature):</strong> Administratoren und Organisatoren können Copilot so einstellen, dass es <strong>nur während des Meetings</strong> funktioniert, ohne ein dauerhaftes Transkript oder eine Aufzeichnung zu speichern. Das ist ideal für sehr vertrauliche (z.B. HR- oder Vorstands-) Besprechungen. Die KI generiert Notizen in Echtzeit, &quot;vergisst&quot; aber alles sofort, nachdem das Meeting beendet ist.</li>
+</ul>
+<h3 id="4-3-best-practices-f-r-copilot-prompts">4.3 Best Practices für Copilot-Prompts</h3>
+<p>Ein guter Prompt besteht idealerweise aus 4 Elementen:</p>
+<ol>
+<li><strong>Ziel/Aufgabe:</strong> Was soll Copilot tun? (z.B. &quot;Fasse zusammen&quot;, &quot;Erstelle eine Liste&quot;)</li>
+<li><strong>Kontext:</strong> Warum brauchen Sie das? (z.B. &quot;Für ein Meeting mit der Geschäftsführung&quot;)</li>
+<li><strong>Quelle:</strong> Worauf soll Copilot zugreifen? (z.B. &quot;Basierend auf der Datei [Dateiname] und dem Chat mit [Name]&quot;)</li>
+<li><strong>Format:</strong> Wie soll das Ergebnis aussehen? (z.B. &quot;Als Tabelle mit zwei Spalten&quot;)</li>
+</ol>
+<hr>
+<h2 id="5-weiterführende-links-und-ressourcen">5. Weiterführende Links und Ressourcen</h2>
+<p>Zur weiteren Vertiefung finden Sie hier eine Auswahl an qualifizierten, deutschsprachigen Ressourcen (offizielle Microsoft-Dokumentationen, PDFs und Fachartikel):</p>
+<h3 id="grundlagen-handb-cher-pdf-web-">Grundlagen & Handbücher (PDF / Web)</h3>
+<ul>
+<li><a href="https://download.microsoft.com/download/3/7/2/3727ebc5-7997-4202-8535-42b03bb32732/Teams-Schnellstarthandbuch.pdf">Teams-Schnellstarthandbuch (PDF von Microsoft)</a> - Ideal für Anfänger zum Ausdrucken.</li>
+<li><a href="https://learn.microsoft.com/de-de/sharepoint/teams-connected-sites">Übersicht über die Integration von Teams und SharePoint (Microsoft Learn)</a> - Tiefe technische Einblicke in die Architektur.</li>
+</ul>
+<h3 id="sharepoint-und-teams-verkn-pfen">SharePoint und Teams verknüpfen</h3>
+<ul>
+<li><a href="https://support.microsoft.com/de-de/sharepoint/sites-pages/create-a-microsoft-team-from-sharepoint">Erstellen eines Microsoft-Teams aus SharePoint (Microsoft Support)</a></li>
+<li><a href="https://support.microsoft.com/de-de/sharepoint/sync/sync-sharepoint-and-teams-files-with-your-computer">Synchronisieren von SharePoint- und Teams-Dateien mit Ihrem Computer (Microsoft Support)</a></li>
+<li><a href="https://www.buero-kaizen.de/sharepoint-in-microsoft-teams-einbinden/">SharePoint Ordner in Teams einbinden – Tutorial (Büro-Kaizen)</a> - Sehr gute Schritt-für-Schritt-Anleitung für die Praxis.</li>
+</ul>
+<h3 id="suchen-in-teams">Suchen in Teams</h3>
+<ul>
+<li><a href="https://support.microsoft.com/de-de/teams/chat/search-for-messages-and-more-in-microsoft-teams">Suchen nach Nachrichten und mehr in Microsoft Teams (Microsoft Support)</a></li>
+<li><a href="https://itwelt.at/news/in-microsoft-teams-suchen-so-gehts/">In Microsoft Teams suchen – so gehts (ITwelt.at)</a> - Tipps zu Tastenkombinationen und Befehlen.</li>
+<li><a href="https://www.youtube.com/watch?v=GYFffxYrwec">YouTube-Video: Effektiv Suchen in Microsoft Teams</a> - Visuelle Anleitung für schnelles Finden.</li>
+</ul>
+<h3 id="microsoft-copilot">Microsoft Copilot</h3>
+<ul>
+<li><a href="https://support.microsoft.com/de-de/teams/free/chat-calling/chat-with-copilot-teams-free">Chatten mit Copilot in Teams (Microsoft Support)</a></li>
+<li><a href="https://support.microsoft.com/de-de/teams/copilot/use-copilot-without-transcribing-or-recording-a-teams-meeting-or-call">Verwenden von Copilot ohne Transkription in Besprechungen (Microsoft Support)</a> - Essenziell für Datenschutz und Compliance.</li>
+</ul>
+
+    </main>
+
+    <!-- Smooth scrolling script -->
+    <script>
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                // Avoid using querySelector with ID starting with a number.
+                // Using getElementById directly with the raw id text.
+                const targetId = this.getAttribute('href').substring(1);
+                const targetElement = document.getElementById(targetId);
+                if (targetElement) {
+                    targetElement.scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
