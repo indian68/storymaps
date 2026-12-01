@@ -1,68 +1,65 @@
 # Interaktiver Atlas – Vorlage
 
-Ein interaktiver Schulatlas für eigene Karten, Bilder und Inhalte. Er läuft im Browser ohne Server und ohne Internet (außer bei Online-Kartenblättern). Man kann ihn in Moodle, H5P, eine Schulwebsite oder eine LMS-Seite einbetten.
+Ein interaktiver Schulatlas für eigene Karten, Bilder und Inhalte. Er läuft im Browser ohne Server und ohne Internet (außer bei Online-Kartenblättern). Man kann ihn in Moodle, H5P, eine Schulwebsite oder eine LMS-Seite einbetten. Inhalte bearbeitet man im **Editor** (`editor.html`), ohne Programmierkenntnisse.
 
-Die Funktionen orientieren sich am „Interaktiven Atlas“ von schulbuch.freytagberndt.com (siehe Analyse unten). Code, Karten und Texte sind komplett neu erstellt. Das Demo-Material zeigt die fiktive Region **Musterland** und eine Online-Region **Oberösterreich** auf Grundlage von basemap.at.
+Die Funktionen orientieren sich am „Interaktiven Atlas“ von schulbuch.freytagberndt.com (siehe Analyse unten). Code, Karten und Texte sind komplett neu erstellt. Enthalten sind:
+- **Niederösterreich** mit physischer Karte (Relief), politischer Karte (Bezirke), stummer Karte mit Beschriftungsübung sowie Basiskarte und Luftbild (online), dazu 15 Pins mit Texten und Aufgaben
+- **Oberösterreich** als Online-Beispiel (basemap.at)
 
 ```
 atlas/
-├── index.html              Einstiegsseite (im Browser öffnen)
-├── config/atlas-config.js  ALLE Inhalte: Regionen, Kartenblätter, Legenden, Pins, Aufgaben
-├── js/atlas.js             Programmlogik (muss für neue Inhalte nicht geändert werden)
-├── css/atlas.css           Gestaltung (Farben über :root-Variablen)
-├── assets/maps/            Kartenbilder und Vorschaubilder
-├── assets/images/          Bilder für die Pin-Popups
-├── vendor/leaflet/         Leaflet 1.9.4 (BSD-2-Lizenz), lokal eingebunden
-└── tools/                  Generator für das Demo-Material (kann man löschen)
+├── index.html              Atlas (im Browser öffnen)
+├── editor.html             Editor: Inhalte bearbeiten, Bilder hochladen, exportieren
+├── config/atlas-config.js  ALLE Inhalte: Regionen, Kartenblätter, Pins, Aufgaben, Quiz
+├── data/noe.js             Kartendaten Niederösterreich (Grenzen, Bezirke, Flüsse, Orte, Berge)
+├── js/atlas.js, editor.js  Programmlogik (muss für neue Inhalte nicht geändert werden)
+├── css/                    Gestaltung (Farben über :root-Variablen)
+├── assets/maps/            Relief, Kartenbilder, Vorschaubilder
+├── assets/images/          Bilder für die Pin-Popups (derzeit Platzhalter-Illustrationen)
+├── vendor/                 Leaflet 1.9.4 (BSD-2) und JSZip 3.10.1 (MIT), lokal eingebunden
+└── tools/                  Skripte zum Erzeugen der Kartendaten (online nicht nötig)
 ```
 
 ## Funktionen
 
 | Funktion | Beschreibung |
 |---|---|
-| Regionen-Navigation | Beliebig viele Regionen (z. B. Bundesländer, Kontinente, Themen) |
-| Kartenblätter | Vorschaubilder unter der Karte, z. B. physische Karte, politische Karte, Stadtplan |
-| 3 Kartentypen | `image` = eigene Karte als Bild (PNG/JPG/SVG), `tiles` = Online-Kachelkarte, `picture` = Bild mit Lupe |
-| Zoom, Start, Vollbild | Eigene Schaltflächen, Mausrad und Touch-Gesten |
-| Pins mit Kategorien | Frei definierbare Kategorien und Farben, einzeln ein- und ausblendbar |
-| Popups | Titel, Text, Bild (vergrößerbar), Bildnachweis, Symbol (Wissen / Rätsel / Tipp) |
-| Aufgaben im Popup | Frage mit „Lösung anzeigen“ |
-| Verknüpfungen | Pin-Button öffnet ein anderes Kartenblatt, z. B. „Zum Stadtplan“ |
-| Planquadrate | Automatisch erzeugtes Raster (A–H / 1–6), Anzeige beim Überfahren |
-| Suche | Nach Orten (auch in anderen Regionen) und Planquadraten („C 4“) |
-| Zeichnen & Messen | Punkt, Text, Strecke (mit km), Fläche (mit km²), Freihand, Radierer, 5 Farben. Zeichnungen werden je Kartenblatt im Browser gespeichert |
-| Quiz „Orte finden“ | Ort wird genannt, Schüler/innen klicken. Rückmeldung mit Entfernung und Punktestand |
-| Legende | Pro Kartenblatt in der Konfiguration definiert, plus automatische Pin-Legende |
-| Lupe | Für Bild-Kartenblätter (z. B. Stadtplanausschnitt) |
-| Drucken | Druckansicht ohne Bedienelemente |
-| Einbettung | `index.html?embed=1` blendet Kopfzeile und Regionsleiste aus |
-| Direktlinks | `index.html#musterland/politisch` öffnet Region und Kartenblatt direkt |
-| Bearbeitungsmodus | `index.html?edit=1`: Klick in die Karte zeigt die Koordinaten für neue Pins |
-| Mobil | Passt sich an Smartphone und Tablet an |
+| Regionen-Navigation | Beliebig viele Regionen (Bundesländer, Länder, Themen) |
+| Kartenblätter | Vorschaubilder unter der Karte, z. B. physisch, politisch, stumm, Luftbild |
+| 4 Kartentypen | `vector` = Kartendaten mit Ebenen, `image` = eigene Karte als Bild, `tiles` = Online-Kachelkarte, `picture` = Bild mit Lupe |
+| Ebenen | Relief, Grenzen, Bezirke, Flüsse, Seen, Städte, Berge, Landschaften einzeln ein-/ausblenden |
+| **Stumme Karte** | Vektorkarte ohne Beschriftung (`blank: true`); Beschriftungen lassen sich als Lösung einblenden |
+| **Beschriftungsübung** | Namen per Ziehen (oder Antippen) an die richtige Stelle legen: Städte, Flüsse, Berge, Landschaften, Bezirke oder Pins. Punktestand, Tipp mit Planquadrat nach 2 Fehlversuchen, „Lösung zeigen“ |
+| Quiz „Orte finden“ | Pins und/oder Kartenobjekte (z. B. Bezirkshauptorte) suchen; eigene Fragetexte; Fenster verschiebbar, nichts wird verdeckt |
+| Pins mit Kategorien | Frei definierbare Kategorien und Farben, filterbar |
+| Popups | Titel, Text, Bild (vergrößerbar), Bildnachweis, Symbol, Aufgabe mit Lösung, Knopf zu einem anderen Kartenblatt |
+| Planquadrate | Automatisches Raster (A–H / 1–6) |
+| Suche | Pins, Städte, Flüsse, Berge, Bezirke und Planquadrate („C 4“) |
+| Zeichnen & Messen | Punkt, Text, Strecke (km), Fläche (km²), Freihand, Radierer; wird pro Kartenblatt im Browser gespeichert |
+| Legende | Pro Kartenblatt; bei Vektorkarten automatisch aus den Ebenen |
+| Vollbild, Drucken, Mobil | Druckansicht ohne Bedienelemente; Smartphone- und Tablet-Ansicht |
+| Einbettung & Direktlinks | `index.html?embed=1#noe/stumm` |
 
-## Eigene Inhalte einbauen
+## Der Editor (`editor.html`)
 
-1. **Karte als Bild** nach `assets/maps/` kopieren, z. B. einen Scan oder einen Export aus QGIS oder Illustrator. PNG, JPG oder SVG funktionieren. Für scharfes Zoomen sind 3000–6000 px Breite gut.
-2. In `config/atlas-config.js` ein Kartenblatt anlegen:
-   ```js
-   { id: "relief", label: "Relief", type: "image",
-     src: "assets/maps/meine-karte.jpg", width: 4000, height: 2800,
-     metersPerPixel: 25,          // optional: für Strecken- und Flächenmessung
-     grid: { cols: 10, rows: 7 }, // optional: Planquadrate
-     legend: [ { type: "area", color: "#a8ce8c", label: "Tiefland" } ] }
-   ```
-   `width` und `height` müssen der Pixelgröße des Bildes entsprechen. `metersPerPixel` errechnet man aus der Maßstabsleiste der Karte: Meter geteilt durch Pixel.
-3. **Pins hinzufügen**: `index.html?edit=1` öffnen und in die Karte klicken. Die Koordinaten (`x: …, y: …`) werden in die Zwischenablage kopiert. Dann einen Eintrag in `pins` anlegen:
-   ```js
-   { category: "natur", icon: "frage", name: "Spiegelsee", x: 600, y: 985,
-     title: "…", text: "…", image: "assets/images/foto.jpg", credit: "Foto: …",
-     task: { question: "…", answer: "…" },
-     sheets: ["physisch"] }       // optional: Pin nur auf bestimmten Kartenblättern
-   ```
-4. **Online-Karten** (`type: "tiles"`) brauchen `url`, `attribution`, `center`, `zoom` und `bounds`. Bei Online-Kartenblättern stehen die Pins in `lat` und `lng`. basemap.at (Österreich, CC BY 4.0) und OpenStreetMap sind als Beispiel enthalten.
-5. **Farben und Logo**: `--accent` in `css/atlas.css` ändern, Titel in der Konfiguration.
+Links die Inhalte (Allgemein, Kategorien, Regionen mit Kartenblättern und Pins), in der Mitte das Formular, rechts die **Live-Vorschau** des echten Atlas.
 
-Hinweis: Wenn man `index.html` direkt per Doppelklick öffnet (`file://`), funktioniert alles. Grund: Die Konfiguration ist eine JS-Datei und keine JSON-Datei, die nachgeladen werden müsste.
+- **Pins**: Text, Bild, Aufgabe, Quizfrage eingeben. „Auf der Karte setzen“ und in die Vorschau klicken setzt die Position.
+- **Bilder hochladen**: Fotos für Pins, eigene Kartenbilder (Breite/Höhe werden übernommen), Vorschaubilder. Sie werden im Browser gespeichert und beim Export mitgepackt.
+- **Kartenblätter**: Art wählen; bei Vektorkarten Ebenen, Relief, „stumme Karte“, farbige Bezirke und Beschriftungsübungen einstellen; bei Online-Karten Dienst wählen und den Ausschnitt aus der Vorschau übernehmen.
+- **Quiz**: Anzahl der Fragen, Toleranz, Fragetext global, pro Blatt und pro Pin.
+- **Speichern**: Der Entwurf wird automatisch im Browser gespeichert. „Prüfen & Exportieren“ zeigt fehlende Angaben und bietet:
+  - **Komplettpaket (ZIP)** – der ganze Atlas mit deinen Inhalten, fertig zum Hochladen. Dafür den Editor über einen Webserver öffnen (siehe unten).
+  - **Änderungspaket (ZIP)** – nur `config/atlas-config.js` und hochgeladene Bilder, zum Entpacken über einen bestehenden Atlas-Ordner. Funktioniert auch beim Öffnen per Doppelklick.
+  - **Konfiguration importieren** – z. B. die Datei einer Kollegin.
+
+Der Editor ist für die Arbeit am Computer gedacht. Er speichert nichts auf dem Server: Wer veröffentlichen will, lädt das ZIP hoch. Den Editor kann man vor dem Hochladen auch löschen, wenn Schüler/innen ihn nicht sehen sollen.
+
+## Inhalte ohne Editor ändern
+
+Alles steht in `config/atlas-config.js` (mit Kommentaren). Koordinaten: `lat`/`lng` für Vektor-, Online- und georeferenzierte Karten, `x`/`y` (Pixel von links oben) für eigene Bildkarten. Mit `index.html?edit=1` zeigt ein Klick in die Karte die Koordinaten.
+
+Weitere Bundesländer oder Länder: Für eine eigene Karte reicht ein Bild (`type: "image"`) oder eine Online-Karte. Für eine Vektorkarte wie Niederösterreich erzeugt `tools/build_noe_data.py` die Daten. Das Skript lässt sich auf andere Bundesländer anpassen (Grenzen sind für ganz Österreich in den Quelldaten).
 
 ## Technische Voraussetzungen
 
@@ -70,15 +67,23 @@ Hinweis: Wenn man `index.html` direkt per Doppelklick öffnet (`file://`), funkt
 - **HTTPS** wird empfohlen. Nur damit funktioniert im Bearbeitungsmodus das automatische Kopieren der Koordinaten.
 - **MIME-Typ** `image/svg+xml` für `.svg`. Bei gängigen Servern ist das voreingestellt. Unter IIS muss man es eventuell ergänzen.
 - **Browser**: aktuelle Versionen von Chrome, Edge, Firefox und Safari, auch auf Tablets und Smartphones.
-- **Internet**: Eigene Bildkarten und Leaflet liegen im Paket, dafür ist also kein Internet nötig. Nur Online-Kartenblätter (`type: "tiles"`) laden Kacheln von basemap.at bzw. OpenStreetMap.
-- **Speicher**: Zeichnungen werden im `localStorage` des jeweiligen Browsers gespeichert. Sie sind nicht zentral gesichert und werden nicht zwischen Geräten geteilt.
-- **Lokal testen**: `python3 -m http.server` im Ordner `atlas/` starten und `http://localhost:8000` öffnen. Ein Doppelklick auf `index.html` funktioniert ebenfalls.
+- **Internet**: Karten, Daten und Bibliotheken liegen im Paket. Nur Online-Kartenblätter (`type: "tiles"`) laden Kacheln von basemap.at bzw. OpenStreetMap.
+- **Speicher**: Zeichnungen und der Editor-Entwurf liegen im Browser (`localStorage`, IndexedDB). Sie sind nicht zentral gesichert und werden nicht zwischen Geräten geteilt.
+- **Lokal testen**: `python3 -m http.server` im Ordner `atlas/` starten und `http://localhost:8000` (Atlas) bzw. `http://localhost:8000/editor.html` öffnen. Ein Doppelklick auf `index.html` funktioniert ebenfalls.
 
 ## Veröffentlichen
 
-- **Webserver, Schul-Website oder GitHub Pages**: den Ordner `atlas/` hochladen. Der Ordner `tools/` wird online nicht gebraucht.
+- **Webserver, Schul-Website oder GitHub Pages**: den Ordner hochladen. `tools/` wird online nicht gebraucht.
 - **Moodle**: den Ordner als ZIP über die Aktivität „Datei“ oder „Verzeichnis“ hochladen, oder als iframe einbinden.
-- **H5P oder andere Plattformen**: per iframe einbetten, z. B. `…/atlas/index.html?embed=1#musterland/physisch`.
+- **H5P oder andere Plattformen**: per iframe einbetten, z. B. `…/atlas/index.html?embed=1#noe/stumm`.
+
+## Kartendaten Niederösterreich
+
+`tools/build_noe_data.py` erzeugt `data/noe.js`, `assets/maps/noe-relief.jpg` und die Vorschaubilder:
+- **Landes- und Bezirksgrenzen, Orte**: Statistik Austria, Gebietsstand 2021 (CC BY 4.0), vereinfacht von Flooh Perlot. Orte liegen im Schwerpunkt der Gemeindefläche, also nicht exakt im Ortszentrum.
+- **Donau, March, Enns, Neusiedler See**: Natural Earth (gemeinfrei).
+- **Relief und kleinere Flüsse**: Höhenmodell der AWS Terrain Tiles (SRTM, EU-DEM © Copernicus). Kamp, Ybbs, Erlauf, Traisen, Schwarza u. a. wurden per Abflussanalyse berechnet. Sie liegen in den richtigen Tälern, sind aber vereinfacht und keine amtlichen Gewässerachsen.
+- **Berge**: amtliche Höhen; die Lage wurde am Höhenmodell geprüft.
 
 ## Analyse der Vorlage (schulbuch.freytagberndt.com – Interaktiver Atlas Oberösterreich)
 
@@ -106,7 +111,8 @@ Diese Vorlage übernimmt das Bedienkonzept. Die genannten Punkte sind hier gelö
 
 ## Lizenzen
 
-- Leaflet: BSD-2-Clause (`vendor/leaflet/LICENSE`)
-- Demo-Karten und Illustrationen (Musterland): eigene, frei erfundene Platzhalter
+- Leaflet: BSD-2-Clause (`vendor/leaflet/LICENSE`); JSZip: MIT oder GPLv3 (`vendor/jszip/LICENSE.markdown`)
+- Grenzen: Statistik Austria (CC BY 4.0); Gewässer: Natural Earth (gemeinfrei); Relief: AWS Terrain Tiles (SRTM, EU-DEM © Copernicus). Die Quellenangabe steht in der Karte und in der Legende.
+- Pin-Illustrationen: eigene, einfache Platzhalter. Für den Einsatz durch eigene Fotos ersetzen.
 - basemap.at: CC BY 4.0, Quellenangabe in der Karte. OpenStreetMap: ODbL
 - Für echte Projekte müssen die Rechte an eigenen Karten und Fotos geklärt sein.

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas-Editor</title>
+  <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+  <div class="ed">
+    <header class="ed-header">
+      <div class="ed-brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 7l8-3 8 3 8-3v21l-8 3-8-3-8 3zM12 4v21M20 7v21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <div><h1>Atlas-Editor</h1><p id="ed-status">Entwurf wird automatisch im Browser gespeichert.</p></div>
+      </div>
+      <div class="ed-head-actions">
+        <a class="ebtn ghost" href="index.html" target="_blank" rel="noopener">Atlas öffnen</a>
+        <button class="ebtn" id="ed-goto-export" type="button">Exportieren …</button>
+      </div>
+    </header>
+
+    <div class="ed-body">
+      <nav class="ed-tree" aria-label="Inhalte">
+        <ul id="tree"></ul>
+      </nav>
+      <section class="ed-form" id="form" aria-live="polite"></section>
+      <section class="ed-preview">
+        <div class="ed-preview-bar">
+          <strong>Vorschau</strong>
+          <span id="preview-note">Änderungen erscheinen sofort. Mit „Auf der Karte setzen“ klickst du hier Positionen an.</span>
+        </div>
+        <iframe id="preview" title="Vorschau des Atlas" src="index.html?preview=1&amp;embed=1"></iframe>
+      </section>
+    </div>
+  </div>
+
+  <input type="file" id="file-upload" accept="image/*" hidden>
+  <input type="file" id="file-import" accept=".js,.json,application/json,text/javascript" hidden>
+
+  <script src="vendor/jszip/jszip.min.js"></script>
+  <script src="data/noe.js"></script>
+  <script src="config/atlas-config.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>

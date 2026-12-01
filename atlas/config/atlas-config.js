@@ -3,25 +3,28 @@
  *  KONFIGURATION – Interaktiver Atlas
  * ============================================================================
  *  In dieser Datei stehen ALLE Inhalte: Regionen, Kartenblätter, Legenden,
- *  Pins (Texte, Bilder, Aufgaben). Der Programmcode muss für neue Inhalte
- *  nicht verändert werden.
+ *  Pins (Texte, Bilder, Aufgaben) und Quiz-Einstellungen.
+ *  Bequemer geht es mit dem Editor: editor.html im Browser öffnen.
  *
  *  Koordinaten:
- *   - Bildkarten (type "image"): x / y in Pixeln des Kartenbildes,
- *     gemessen von links oben. Tipp: index.html?edit=1 öffnen und in die
- *     Karte klicken – die Koordinaten werden angezeigt und können kopiert werden.
- *   - Online-Karten (type "tiles"): lat / lng (Breite / Länge, WGS84).
+ *   - Eigene Bildkarten ohne Georeferenz (type "image" ohne bounds):
+ *     x / y in Pixeln des Kartenbildes, gemessen von links oben.
+ *   - Alle anderen Karten: lat / lng (Breite / Länge, WGS84).
+ *   Tipp: index.html?edit=1 öffnen und in die Karte klicken.
  *
  *  Kartenblatt-Typen:
- *   - "image"   eigene Karte als Bild (PNG/JPG/SVG), zoombar, mit Pins, Raster,
- *               Zeichnen, Messen und Quiz
+ *   - "vector"  Kartendaten aus data/*.js mit Ebenen (Grenzen, Flüsse, Orte …).
+ *               Mit blank: true wird daraus eine stumme Karte, mit exercise eine
+ *               Beschriftungsübung.
+ *   - "image"   eigene Karte als Bild (PNG/JPG/SVG)
  *   - "tiles"   Online-Kachelkarte (z. B. basemap.at, OpenStreetMap)
- *   - "picture" statisches Bild mit Lupe (z. B. Stadtplanausschnitt)
+ *   - "picture" statisches Bild mit Lupe
  * ============================================================================
  */
 window.ATLAS_CONFIG = {
   title: "Interaktiver Atlas",
-  subtitle: "Digitales Kartenmaterial – Vorlage",
+  subtitle: "Niederösterreich – digitales Kartenmaterial",
+  theme: { accent: "#1f5f99" },
 
   // Pin-Kategorien (Farbe = Pinfarbe, Label = Anzeige im Filter/Legende)
   categories: {
@@ -39,142 +42,192 @@ window.ATLAS_CONFIG = {
 
   pinsVisibleByDefault: true,
 
+  // Quiz „Orte finden“ (kann pro Region und pro Kartenblatt überschrieben werden)
+  quiz: { count: 8, prompt: "Wo liegt {name}? Klicke auf die Karte.", toleranceKm: 8 },
+
   regions: [
-    // ------------------------------------------------------------------ Region 1
+    // ------------------------------------------------------------------ Niederösterreich
     {
-      id: "musterland",
-      name: "Musterland",
-      description: "Eigene Karten (Beispiel)",
+      id: "noe",
+      name: "Niederösterreich",
+      description: "Physisch, politisch, stumme Karte",
       sheets: [
         {
           id: "physisch",
           label: "Physische Karte",
-          type: "image",
-          src: "assets/maps/musterland-physisch.svg",
-          thumb: "assets/maps/musterland-physisch.svg",
-          width: 2000, height: 1400,
-          metersPerPixel: 50,          // Maßstab -> Strecken- und Flächenmessung
-          extraZoomLevels: 3,          // wie weit hineingezoomt werden darf
-          grid: { cols: 8, rows: 6 },  // Planquadrate A–H / 1–6
-          legend: [
-            { type: "area", color: "#a8ce8c", label: "Tiefland (unter 400 m)" },
-            { type: "area", color: "#e8e8ac", label: "Hügelland (400–800 m)" },
-            { type: "area", color: "#deba80", label: "Bergland (800–1500 m)" },
-            { type: "area", color: "#b0886e", label: "Hochgebirge (über 1500 m)" },
-            { type: "line", color: "#3f7fb3", width: 4, label: "Fluss" },
-            { type: "area", color: "#7fb6e0", label: "See" },
-            { type: "road", label: "Hauptstraße" },
-            { type: "rail", label: "Eisenbahn" },
-            { type: "capital", label: "Landeshauptstadt" },
-            { type: "town", label: "Bezirkshauptort" },
-            { type: "peak", label: "Berggipfel mit Höhe" },
-            { type: "border", label: "Landesgrenze" }
-          ]
+          type: "vector",
+          data: "noe",
+          layers: ["nachbarn", "seen", "fluesse", "land", "gipfel", "landschaften", "orte", "nachbarnamen"],
+          grid: { cols: 8, rows: 6 }
         },
         {
           id: "politisch",
           label: "Politische Karte",
-          type: "image",
-          src: "assets/maps/musterland-politisch.svg",
-          thumb: "assets/maps/musterland-politisch.svg",
-          width: 2000, height: 1400,
-          metersPerPixel: 50,
-          extraZoomLevels: 3,
+          type: "vector",
+          data: "noe",
+          background: false,
+          districtFill: true,
+          thumb: "assets/maps/noe-thumb-politisch.svg",
+          layers: ["nachbarn", "seen", "bezirke", "fluesse", "land", "orte", "nachbarnamen"],
           grid: { cols: 8, rows: 6 },
-          legend: [
-            { type: "area", color: "#f4c7c3", label: "Bezirk (farbig unterschieden)" },
-            { type: "line", color: "#6b6f76", width: 3, dash: "6 3", label: "Bezirksgrenze" },
-            { type: "border", label: "Landesgrenze" },
-            { type: "capital", label: "Landeshauptstadt" },
-            { type: "town", label: "Bezirkshauptort" },
-            { type: "road", label: "Hauptstraße" },
-            { type: "rail", label: "Eisenbahn" }
-          ]
+          quiz: { pins: false, layers: ["orte"], minRank: 2, prompt: "Wo liegt der Bezirkshauptort {name}?" }
         },
         {
-          id: "stadtplan",
-          label: "Stadtplan Lindenburg",
-          type: "picture",
-          src: "assets/maps/lindenburg-stadtplan.svg",
-          thumb: "assets/maps/lindenburg-stadtplan.svg",
-          magnifier: 2.6   // Vergrößerung der Lupe
+          id: "stumm",
+          label: "Stumme Karte",
+          type: "vector",
+          data: "noe",
+          blank: true,
+          pins: false,
+          thumb: "assets/maps/noe-thumb-stumm.svg",
+          layers: ["nachbarn", "seen", "bezirke", "fluesse", "land", "gipfel", "landschaften", "orte"],
+          hiddenLayers: ["bezirke"],
+          grid: { cols: 8, rows: 6 },
+          quiz: { pins: false, layers: ["orte", "gipfel"], minRank: 2 },
+          exercise: {
+            sets: [
+              { label: "Städte", layer: "orte", minRank: 2 },
+              { label: "Flüsse", layer: "fluesse" },
+              { label: "Berge", layer: "gipfel" },
+              { label: "Landschaften", layer: "landschaften" },
+              { label: "Bezirke", layer: "bezirke" }
+            ]
+          }
+        },
+        {
+          id: "basiskarte",
+          label: "Basiskarte (online)",
+          type: "tiles",
+          thumb: "assets/maps/thumb-online-karte.svg",
+          url: "https://mapsneu.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png",
+          attribution: 'Grundkarte: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0)',
+          fallbackUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          fallbackAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+          center: [48.22, 15.76], zoom: 8, minZoom: 7, maxZoom: 16,
+          bounds: [[47.4231, 14.4533], [49.0212, 17.064]],
+          grid: { cols: 8, rows: 6 },
+          legend: [{ type: "note", label: "Kartengrundlage: basemap.at – Verwaltungsgrundkarte von Österreich." }]
+        },
+        {
+          id: "luftbild",
+          label: "Luftbild (online)",
+          type: "tiles",
+          thumb: "assets/maps/thumb-online-orthofoto.svg",
+          url: "https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg",
+          attribution: 'Orthofoto: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0)',
+          center: [48.22, 15.76], zoom: 8, minZoom: 7, maxZoom: 18,
+          bounds: [[47.4231, 14.4533], [49.0212, 17.064]],
+          legend: [{ type: "note", label: "Luftbild (Orthofoto) mit 30 cm Bodenauflösung: basemap.at." }]
         }
       ],
 
       pins: [
         // --- Natur ---------------------------------------------------------
         {
-          category: "natur", icon: "tipp", name: "Spiegelsee", x: 600, y: 985,
-          title: "Spiegelsee: Ein Geschenk der Eiszeit",
-          text: "Vor vielen tausend Jahren lag hier ein mächtiger Gletscher. Er hat ein tiefes Becken ausgeschürft, das sich nach der Eiszeit mit Schmelzwasser gefüllt hat. Bei Windstille spiegeln sich die Berge im Wasser – daher der Name.",
-          image: "assets/images/see.svg", credit: "Illustration: Demo",
-          task: { question: "Wie sind viele Seen am Rand der Alpen entstanden?", answer: "Gletscher der Eiszeit haben Becken ausgeschürft, die sich danach mit Wasser gefüllt haben." }
+          category: "natur", icon: "tipp", name: "Wachau", lat: 48.4089, lng: 15.516,
+          title: "Wachau: Welterbe an der Donau",
+          text: "Die Wachau ist das Donautal zwischen Melk und Krems. Weinberge auf Steinterrassen, Marillengärten und alte Orte wie Dürnstein prägen die Landschaft. Seit 2000 ist die Wachau UNESCO-Welterbe.",
+          image: "assets/images/fluss.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Welche Frucht ist in der Wachau besonders bekannt?", answer: "Die Marille (Aprikose)." }
         },
         {
-          category: "natur", icon: "frage", name: "Hoher Kamm", x: 820, y: 1215,
-          title: "Hoher Kamm: Der höchste Gipfel",
-          text: "Mit 2412 m ist der Hohe Kamm der höchste Berg im Musterland. Auf seinem Gipfel liegt fast das ganze Jahr Schnee. Vom Gipfelkreuz aus sieht man bei klarem Wetter bis nach Lindenburg.",
-          image: "assets/images/berge.svg", credit: "Illustration: Demo",
-          task: { question: "Um wie viele Meter ist der Hohe Kamm höher als die Waldhöhe (1032 m)?", answer: "2412 m − 1032 m = 1380 m" }
+          category: "natur", icon: "tipp", name: "Schneeberg", lat: 47.7675, lng: 15.8045,
+          title: "Schneeberg: Der höchste Berg Niederösterreichs",
+          text: "Mit 2076 m ist der Schneeberg der höchste Berg Niederösterreichs. Von Puchberg fährt eine Zahnradbahn hinauf. Quellwasser aus dem Gebiet von Rax und Schneeberg fließt über die I. Wiener Hochquellenleitung bis nach Wien.",
+          image: "assets/images/berge.svg", credit: "Platzhalter-Illustration",
+          quizQuestion: "Wo liegt der höchste Berg Niederösterreichs, der {name}?"
         },
         {
-          category: "natur", icon: "info", name: "Nordwald", x: 1290, y: 235,
-          title: "Nordwald: Grüne Lunge im Norden",
-          text: "Der Nordwald ist ein großes Mischwaldgebiet auf einer alten Granit-Hochfläche. Hier leben Luchse, Rotwild und viele seltene Vogelarten. Der Wald speichert Wasser und schützt den Boden.",
-          image: "assets/images/wald.svg", credit: "Illustration: Demo"
+          category: "natur", icon: "info", name: "Ötscher", lat: 47.8615, lng: 15.2058,
+          title: "Ötscher: Der Berg im Mostviertel",
+          text: "Der Ötscher (1893 m) ist der markanteste Berg im Mostviertel. In den Ötschergräben haben Bäche tiefe Schluchten in den Kalkstein gegraben.",
+          image: "assets/images/berge.svg", credit: "Platzhalter-Illustration"
         },
         {
-          category: "natur", icon: "frage", name: "Silber-Auen", x: 1660, y: 448,
-          title: "Silber-Auen: Wenn der Fluss über die Ufer tritt",
-          text: "In den Auen wird das Land bei Hochwasser regelmäßig überflutet. Das ist wichtig: Die Auen nehmen viel Wasser auf und schützen so die Orte flussabwärts.",
-          image: "assets/images/fluss.svg", credit: "Illustration: Demo",
-          task: { question: "Warum sind Auen beim Hochwasserschutz wichtig?", answer: "Sie nehmen wie ein Schwamm viel Wasser auf, sodass weniger Wasser auf einmal flussabwärts fließt." }
+          category: "natur", icon: "frage", name: "Dürrenstein", lat: 47.8551, lng: 15.0197,
+          title: "Wildnisgebiet Dürrenstein: Urwald in Niederösterreich",
+          text: "Im Wildnisgebiet Dürrenstein-Lassingtal südlich von Lunz am See liegt der Rothwald, einer der größten Urwaldreste Mitteleuropas. Hier greift der Mensch nicht ein: Umgestürzte Bäume bleiben liegen.",
+          image: "assets/images/wald.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Warum ist liegendes Totholz für den Wald wichtig?", answer: "Es ist Lebensraum und Nahrung für Pilze, Käfer und viele andere Lebewesen und wird mit der Zeit zu neuem Boden." }
+        },
+        {
+          category: "natur", icon: "info", name: "Thayatal", lat: 48.8283, lng: 15.8472,
+          title: "Nationalpark Thayatal: Natur ohne Grenzen",
+          text: "Die Thaya hat sich hier tief in das Gestein eingegraben. Der Nationalpark Thayatal grenzt direkt an den tschechischen Nationalpark Podyjí. Hardegg gilt als kleinste Stadt Österreichs.",
+          image: "assets/images/fluss.svg", credit: "Platzhalter-Illustration"
+        },
+        {
+          category: "natur", icon: "frage", name: "Donau-Auen", lat: 48.1483, lng: 16.7062,
+          title: "Nationalpark Donau-Auen: Wo die Donau noch frei fließt",
+          text: "Zwischen Wien und der Grenze zur Slowakei fließt die Donau ohne Kraftwerk. Die Au wird regelmäßig überschwemmt und ist Lebensraum für Biber, Eisvögel und Seeadler.",
+          image: "assets/images/see.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Warum ist es für eine Au wichtig, dass sie überschwemmt wird?", answer: "Das Hochwasser bringt Nährstoffe und Sand, schafft neue Lebensräume, und viele Tiere und Pflanzen sind daran angepasst." }
         },
         // --- Sehenswürdigkeiten -------------------------------------------
         {
-          category: "kultur", icon: "info", name: "Lindenburg", x: 1050, y: 452,
-          title: "Lindenburg: Die Landeshauptstadt",
-          text: "Lindenburg liegt an der Silber und ist die größte Stadt des Landes. Die Altstadt mit dem Hauptplatz und der Alten Brücke ist über 800 Jahre alt.",
-          image: "assets/images/stadt.svg", credit: "Illustration: Demo",
-          link: { sheet: "stadtplan", label: "Zum Stadtplan" }
+          category: "kultur", icon: "info", name: "St. Pölten", lat: 48.1995, lng: 15.639,
+          title: "St. Pölten: Die Landeshauptstadt",
+          text: "St. Pölten ist seit 1986 die Landeshauptstadt von Niederösterreich und damit die jüngste Landeshauptstadt Österreichs. Im Regierungsviertel an der Traisen arbeiten Landesregierung und Landtag.",
+          image: "assets/images/stadt.svg", credit: "Platzhalter-Illustration",
+          task: { question: "In welcher Stadt hatte die niederösterreichische Landesregierung vorher ihren Sitz?", answer: "In Wien." }
         },
         {
-          category: "kultur", icon: "frage", name: "Burg Rabenstein", x: 1290, y: 1010,
-          title: "Burg Rabenstein: Alte Mauern erzählen",
-          text: "Die Burg wurde auf einem Felsen über dem Enztal gebaut. Von hier aus konnten die Burgherren den Handelsweg ins Gebirge überwachen – und Zoll verlangen.",
-          image: "assets/images/burg.svg", credit: "Illustration: Demo",
-          task: { question: "Warum wurden Burgen oft auf Felsen oder Hügeln gebaut?", answer: "Man hatte eine gute Aussicht, konnte Wege überwachen und die Burg war schwer anzugreifen." }
+          category: "kultur", icon: "frage", name: "Stift Melk", lat: 48.2142, lng: 15.3298,
+          title: "Stift Melk: Barock über der Donau",
+          text: "Das Benediktinerstift Melk thront auf einem Felsen über der Donau. Seine barocke Gestalt erhielt es im 18. Jahrhundert. Es gilt als Tor zur Wachau.",
+          image: "assets/images/burg.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Warum wurden Klöster und Burgen oft auf Felsen über Flüssen gebaut?", answer: "Sie waren gut zu verteidigen, und man konnte den Verkehr auf dem Fluss überblicken." }
         },
         {
-          category: "kultur", icon: "tipp", name: "Fischerdorf", x: 760, y: 470,
-          title: "Fischerdorf: Die Holzbrücke",
-          text: "Früher lebten die Menschen hier vom Fischfang in der Silber. Die überdachte Holzbrücke ist eine der ältesten im ganzen Land.",
-          image: "assets/images/fluss.svg", credit: "Illustration: Demo"
+          category: "kultur", icon: "frage", name: "Carnuntum", lat: 48.1149, lng: 16.8589,
+          title: "Carnuntum: Die Römerstadt an der Donau",
+          text: "Vor fast 2000 Jahren lag hier Carnuntum, eine der wichtigsten Römerstädte an der Donaugrenze. Im Archäologischen Park wurden römische Wohnhäuser und eine Therme nachgebaut.",
+          image: "assets/images/burg.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Welcher Fluss bildete in Österreich die Grenze des Römischen Reiches?", answer: "Die Donau. Entlang des Flusses verlief der Limes." }
+        },
+        {
+          category: "kultur", icon: "tipp", name: "Burg Kreuzenstein", lat: 48.3829, lng: 16.3161,
+          title: "Burg Kreuzenstein: Mittelalter aus dem 19. Jahrhundert",
+          text: "Die Burg sieht aus wie aus dem Mittelalter, wurde aber im 19. Jahrhundert auf den Resten einer alten Burg neu errichtet. Sie dient oft als Filmkulisse.",
+          image: "assets/images/burg.svg", credit: "Platzhalter-Illustration"
+        },
+        {
+          category: "kultur", icon: "info", name: "Semmering", lat: 47.6427, lng: 15.8215,
+          title: "Semmeringbahn: Mit dem Zug über den Pass",
+          text: "Die Semmeringbahn wurde 1854 eröffnet und gilt als erste Gebirgsbahn Europas. Viadukte und Tunnel führen über den Semmering in die Steiermark. Seit 1998 ist sie UNESCO-Welterbe.",
+          image: "assets/images/berge.svg", credit: "Platzhalter-Illustration"
         },
         // --- Wirtschaft -----------------------------------------------------
         {
-          category: "wirtschaft", icon: "info", name: "Hochdorf", x: 1010, y: 1110,
-          title: "Salzberg Hochdorf: Weißes Gold",
-          text: "Schon vor langer Zeit wurde bei Hochdorf Salz abgebaut. Salz war so wertvoll, dass man es „weißes Gold“ nannte. Heute ist das Bergwerk ein Museum, das man mit einer Grubenbahn besuchen kann.",
-          image: "assets/images/salz.svg", credit: "Illustration: Demo"
+          category: "wirtschaft", icon: "info", name: "Poysdorf", lat: 48.6718, lng: 16.6212,
+          title: "Weinviertel: Das größte Weinbaugebiet",
+          text: "Das Weinviertel ist das größte Weinbaugebiet Österreichs. Rund um Poysdorf wächst vor allem Grüner Veltliner. Typisch sind Kellergassen mit Weinkellern, die in den Löss gegraben wurden.",
+          image: "assets/images/felder.svg", credit: "Platzhalter-Illustration"
         },
         {
-          category: "wirtschaft", icon: "frage", name: "Mühlfeld", x: 1490, y: 330,
-          title: "Mühlfeld: Die Kornkammer",
-          text: "Rund um Mühlfeld gibt es fruchtbare Böden. Hier werden Weizen, Gerste und Raps angebaut. Früher wurde das Korn in vielen Mühlen am Bach gemahlen.",
-          image: "assets/images/felder.svg", credit: "Illustration: Demo",
-          task: { question: "Welche Pflanzen werden rund um Mühlfeld angebaut?", answer: "Weizen, Gerste und Raps." }
+          category: "wirtschaft", icon: "frage", name: "Marchfeld", lat: 48.2595, lng: 16.7519,
+          title: "Marchfeld: Der Gemüsegarten Österreichs",
+          text: "Das Marchfeld ist eine weite, flache Ebene mit fruchtbaren Böden. Hier wachsen Spargel, Zwiebeln, Karotten und Erdäpfel.",
+          image: "assets/images/felder.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Warum müssen die Felder im Marchfeld oft bewässert werden?", answer: "Es fällt wenig Regen und die Sommer sind heiß und trocken (pannonisches Klima)." }
         },
         {
-          category: "wirtschaft", icon: "tipp", name: "Talheim", x: 1460, y: 735,
-          title: "Talheim: Der Bahnknoten",
-          text: "In Talheim treffen sich Straße und Eisenbahn. Viele Betriebe haben sich hier angesiedelt, weil Waren schnell transportiert werden können.",
-          image: "assets/images/stadt.svg", credit: "Illustration: Demo"
+          category: "wirtschaft", icon: "tipp", name: "Matzen", lat: 48.4155, lng: 16.6781,
+          title: "Erdöl aus dem Weinviertel",
+          text: "Im Weinviertel werden seit Jahrzehnten Erdöl und Erdgas gefördert. Das Ölfeld Matzen zählt zu den größten Mitteleuropas. Typisch sind Pumpen, die wie nickende Pferdeköpfe aussehen.",
+          image: "assets/images/salz.svg", credit: "Platzhalter-Illustration"
+        },
+        {
+          category: "wirtschaft", icon: "frage", name: "Schwechat", lat: 48.1288, lng: 16.5072,
+          title: "Flughafen Wien – in Niederösterreich",
+          text: "Der größte Flughafen Österreichs heißt Flughafen Wien, liegt aber in Niederösterreich: in Schwechat, östlich der Bundeshauptstadt.",
+          image: "assets/images/stadt.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Warum liegen große Flughäfen oft außerhalb der Städte?", answer: "Sie brauchen viel Platz, und der Lärm soll möglichst wenige Menschen stören." }
         }
       ]
     },
 
-    // ------------------------------------------------------------------ Region 2
+    // ------------------------------------------------------------------ Oberösterreich (online)
     {
       id: "ooe-online",
       name: "Oberösterreich",

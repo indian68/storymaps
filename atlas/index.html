@@ -43,9 +43,14 @@
               <button class="tb" data-action="pins" title="Pins ein-/ausblenden" aria-label="Pins" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0112 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></button>
               <div id="pin-menu" class="dropdown" hidden></div>
             </div>
+            <div class="tb-group">
+              <button class="tb" data-action="layers" title="Kartenebenen ein-/ausblenden" aria-label="Kartenebenen" aria-haspopup="true" hidden><svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg></button>
+              <div id="layer-menu" class="dropdown" hidden></div>
+            </div>
             <button class="tb" data-action="grid" title="Planquadrate" aria-label="Planquadrate" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg></button>
             <button class="tb" data-action="draw" title="Zeichnen &amp; Messen" aria-label="Zeichnen und Messen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16zM14 7l3 3"/></svg></button>
             <button class="tb" data-action="quiz" title="Quiz: Orte finden" aria-label="Quiz" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg></button>
+            <button class="tb" data-action="exercise" title="Beschriften (stumme Karte)" aria-label="Beschriftungsübung" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg></button>
             <span class="tb-sep"></span>
             <button class="tb" data-action="legend" title="Legende" aria-label="Legende"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><rect x="3.5" y="4.5" width="3" height="3"/><rect x="3.5" y="10.5" width="3" height="3"/><rect x="3.5" y="16.5" width="3" height="3"/></svg></button>
             <button class="tb" data-action="fullscreen" title="Vollbild" aria-label="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
@@ -74,15 +79,31 @@
           <div id="hint" class="hint" hidden></div>
 
           <!-- Quiz -->
-          <div id="quiz" class="quiz" hidden>
-            <div class="quiz-head" tabindex="0" aria-label="Quizfenster verschieben: ziehen oder Pfeiltasten. Doppelklick setzt es zurück." title="Zum Verschieben ziehen (oder Pfeiltasten) · Doppelklick: Ausgangsposition">
+          <div id="quiz" class="panel quiz" hidden>
+            <div class="panel-head" tabindex="0" aria-label="Quizfenster verschieben: ziehen oder Pfeiltasten. Doppelklick setzt es zurück." title="Zum Verschieben ziehen (oder Pfeiltasten) · Doppelklick: Ausgangsposition">
               <svg class="grip" viewBox="0 0 12 18" aria-hidden="true"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg>
-              <strong>Orte finden</strong><span id="quiz-score"></span><button class="x" data-action="quiz-close" aria-label="Quiz beenden">&times;</button>
+              <strong>Orte finden</strong><span id="quiz-score" class="panel-score"></span><button class="x" data-action="quiz-close" aria-label="Quiz beenden">&times;</button>
             </div>
             <p id="quiz-question"></p>
             <div class="quiz-foot">
               <p id="quiz-feedback" class="quiz-feedback"></p>
               <button id="quiz-next" class="btn" hidden>Weiter</button>
+            </div>
+          </div>
+
+          <!-- Beschriftungsübung (stumme Karte) -->
+          <div id="exercise" class="panel exercise" hidden>
+            <div class="panel-head" tabindex="0" aria-label="Übungsfenster verschieben: ziehen oder Pfeiltasten. Doppelklick setzt es zurück." title="Zum Verschieben ziehen (oder Pfeiltasten) · Doppelklick: Ausgangsposition">
+              <svg class="grip" viewBox="0 0 12 18" aria-hidden="true"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg>
+              <strong>Beschriften</strong><span id="ex-score" class="panel-score"></span><button class="x" data-action="exercise-close" aria-label="Übung beenden">&times;</button>
+            </div>
+            <label class="ex-set">Übung <select id="ex-set"></select></label>
+            <p class="ex-help">Ziehe die Namen an die richtige Stelle. Oder: Namen antippen, dann auf die Karte tippen.</p>
+            <div id="ex-chips" class="chips"></div>
+            <p id="ex-feedback" class="ex-feedback" aria-live="polite"></p>
+            <div class="ex-actions">
+              <button id="ex-solve" class="btn btn-ghost" type="button">Lösung zeigen</button>
+              <button id="ex-restart" class="btn" type="button">Neu starten</button>
             </div>
           </div>
 
@@ -110,6 +131,7 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="data/noe.js"></script>
   <script src="config/atlas-config.js"></script>
   <script src="js/atlas.js"></script>
 </body>
