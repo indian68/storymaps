@@ -177,6 +177,8 @@
     }
     map.attributionControl.setPrefix(false);
     S.map = map;
+    S.baseMinZoom = map.getMinZoom();
+    S.baseMaxBounds = map.options.maxBounds || null;
 
     if (sheet.grid) buildGrid(sheet.grid);
     buildPins();
@@ -632,10 +634,126 @@
     Object.keys(S.pinLayers).forEach(function (k) { S.map.removeLayer(S.pinLayers[k]); });
     if (S.drawLayer) S.map.removeLayer(S.drawLayer);
     S.quiz = { list: pins.slice(0, 8), i: 0, score: 0, marks: L.layerGroup().addTo(S.map) };
+    // Für das Einpassen neben dem Quizfenster etwas weiter herauszoomen dürfen
+    S.map.setMinZoom(isImage() ? S.baseMinZoom - 3 : Math.max(1, S.baseMinZoom - 2));
+    S.map.setMaxBounds(L.latLngBounds([]));
     $("#quiz").hidden = false;
-    S.home();
+    restoreQuizPos();
     quizAsk();
     updateToolbar();
+  }
+
+  // ---- Quizfenster: Karte im freien Bereich daneben einpassen, damit kein Ort verdeckt ist
+  function quizBounds() {
+    if (isImage() || S.sheet.bounds) return sheetBounds();
+    return L.latLngBounds(pinsForSheet().map(pinLatLng)).pad(0.15);
+  }
+
+  function quizFit(animate, retried) {
+    var map = S.map;
+    if (!map || !S.quiz) return;
+    map.invalidateSize();
+    var vr = $("#viewer").getBoundingClientRect(), W = vr.width, H = vr.height, gap = 10;
+    var top = $(".toolbar").getBoundingClientRect().bottom - vr.top + gap, bottom = gap;
+    var se = $(".search");
+    if (!se.hidden) {
+      var sr = se.getBoundingClientRect();
+      if (sr.top - vr.top < H / 2) top = Math.max(top, sr.bottom - vr.top + gap);
+      else bottom = Math.max(bottom, vr.bottom - sr.top + gap);
+    }
+    var pr = $("#quiz").getBoundingClientRect();
+    var P = { l: pr.left - vr.left - gap, r: pr.right - vr.left + gap, t: pr.top - vr.top - gap, b: pr.bottom - vr.top + gap };
+    var full = { x0: gap, x1: W - gap, y0: top, y1: H - bottom };
+    var cands = [
+      { x0: full.x0, x1: full.x1, y0: full.y0, y1: Math.min(P.t, full.y1) },   // über dem Fenster
+      { x0: full.x0, x1: full.x1, y0: Math.max(P.b, full.y0), y1: full.y1 },   // unter dem Fenster
+      { x0: full.x0, x1: Math.min(P.l, full.x1), y0: full.y0, y1: full.y1 },   // links davon
+      { x0: Math.max(P.r, full.x0), x1: full.x1, y0: full.y0, y1: full.y1 }    // rechts davon
+    ];
+    var b = quizBounds(), z = map.getZoom();
+    var a = map.project(b.getSouthWest(), z), c = map.project(b.getNorthEast(), z);
+    var bw = Math.abs(c.x - a.x), bh = Math.abs(c.y - a.y), best = null;
+    cands.forEach(function (r) {
+      var w = r.x1 - r.x0, h = r.y1 - r.y0;
+      if (w < 80 || h < 80) return;
+      var sc = Math.min(w / bw, h / bh);
+      if (!best || sc > best.sc) { best = r; best.sc = sc; }
+    });
+    var fullSc = Math.min((full.x1 - full.x0) / bw, (full.y1 - full.y0) / bh);
+    if (!best || best.sc * Math.max(bw, bh) < 140 || best.sc < fullSc * 0.5) {
+      // Neben dem Fenster ist zu wenig Platz (z. B. am Handy in die Mitte geschoben):
+      // Fenster an den Rand zurücksetzen und neu einpassen
+      if (!retried && S.quizPos) { resetQuizPos(); return quizFit(animate, true); }
+      best = full;
+    }
+    map.fitBounds(b, { paddingTopLeft: [best.x0, best.y0], paddingBottomRight: [W - best.x1, H - best.y1], animate: animate !== false });
+  }
+
+  // ---- Quizfenster verschieben (Maus, Finger, Pfeiltasten; Doppelklick = Ausgangsposition)
+  function placeQuiz(x, y) {
+    var panel = $("#quiz"), v = $("#viewer");
+    x = Math.max(4, Math.min(v.clientWidth - panel.offsetWidth - 4, x));
+    y = Math.max(4, Math.min(v.clientHeight - panel.offsetHeight - 4, y));
+    panel.style.width = panel.offsetWidth + "px";
+    panel.style.left = x + "px"; panel.style.top = y + "px";
+    panel.style.right = panel.style.bottom = "auto";
+  }
+  function quizOffset() {
+    var r = $("#quiz").getBoundingClientRect(), v = $("#viewer").getBoundingClientRect();
+    return { x: r.left - v.left, y: r.top - v.top };
+  }
+  function saveQuizPos() {
+    var o = quizOffset(), v = $("#viewer");
+    S.quizPos = { fx: o.x / v.clientWidth, fy: o.y / v.clientHeight };
+    store.set("atlas:quizpos", S.quizPos);
+  }
+  function resetQuizPos() {
+    var panel = $("#quiz");
+    panel.style.left = panel.style.top = panel.style.right = panel.style.bottom = panel.style.width = "";
+    S.quizPos = null;
+    store.set("atlas:quizpos", null);
+  }
+  function placeQuizDefault() {
+    var panel = $("#quiz");
+    panel.style.left = panel.style.top = panel.style.right = panel.style.bottom = panel.style.width = "";
+  }
+  function restoreQuizPos() {
+    var pos = S.quizPos || store.get("atlas:quizpos"), v = $("#viewer");
+    if (pos && typeof pos.fx === "number") { S.quizPos = pos; placeQuiz(pos.fx * v.clientWidth, pos.fy * v.clientHeight); }
+  }
+  function setupQuizDrag() {
+    var handle = $("#quiz .quiz-head"), drag = null;
+    handle.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("button")) return;
+      var o = quizOffset(), v = $("#viewer").getBoundingClientRect();
+      drag = { dx: e.clientX - v.left - o.x, dy: e.clientY - v.top - o.y };
+      handle.setPointerCapture(e.pointerId);
+      $("#quiz").classList.add("dragging");
+      e.preventDefault();
+    });
+    handle.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var v = $("#viewer").getBoundingClientRect();
+      placeQuiz(e.clientX - v.left - drag.dx, e.clientY - v.top - drag.dy);
+    });
+    function end() {
+      if (!drag) return;
+      drag = null;
+      $("#quiz").classList.remove("dragging");
+      saveQuizPos();
+    }
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+    handle.addEventListener("dblclick", function (e) { if (!e.target.closest("button")) { resetQuizPos(); quizFit(); } });
+    handle.addEventListener("keydown", function (e) {
+      var st = e.shiftKey ? 60 : 20;
+      var d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      var o = quizOffset();
+      placeQuiz(o.x + d[0], o.y + d[1]);
+      saveQuizPos();
+    });
   }
 
   function quizAsk() {
@@ -649,6 +767,7 @@
     $("#quiz-feedback").textContent = ""; $("#quiz-feedback").className = "quiz-feedback";
     $("#quiz-score").textContent = "Frage " + (q.i + 1) + "/" + q.list.length + " · " + q.score + " Punkte";
     $("#quiz-next").hidden = true;
+    quizFit(q.i > 0); // erste Frage ohne Animation (vermeidet Konflikt mit laufendem Zoom)
   }
 
   function quizTolerance() {
@@ -691,6 +810,13 @@
     if (!S.quiz) return;
     if (S.map) {
       S.map.removeLayer(S.quiz.marks);
+      // Ausgangsansicht ohne Animation herstellen, dann Zoom- und Verschiebegrenzen zurücksetzen
+      if (isImage()) S.map.fitBounds(sheetBounds(), { animate: false });
+      else S.map.setView(S.sheet.center, S.sheet.zoom, { animate: false });
+      if (S.map.getZoom() < S.baseMinZoom) S.map.setZoom(S.baseMinZoom, { animate: false });
+      S.map.options.minZoom = S.baseMinZoom;
+      S.map.fire("zoomlevelschange");
+      if (S.baseMaxBounds) S.map.setMaxBounds(S.baseMaxBounds);
       if (S.drawLayer) S.drawLayer.addTo(S.map);
       Object.keys(S.pinLayers).forEach(function (k) { if (S.activeCats[k]) S.pinLayers[k].addTo(S.map); });
     }
@@ -765,7 +891,7 @@
 
   function onAction(a) {
     switch (a) {
-      case "home": if (S.home) S.home(); break;
+      case "home": if (S.quiz) quizFit(); else if (S.home) S.home(); break;
       case "zoomin": S.map.zoomIn(); break;
       case "zoomout": S.map.zoomOut(); break;
       case "pins": $("#pin-menu").hidden = !$("#pin-menu").hidden; break;
@@ -792,6 +918,7 @@
     buildRegions();
     buildDrawbar();
     setupFreehand();
+    setupQuizDrag();
 
     document.addEventListener("click", function (e) {
       var b = e.target.closest("[data-action]");
@@ -822,7 +949,10 @@
     document.addEventListener("fullscreenchange", onFsChange);
     document.addEventListener("webkitfullscreenchange", onFsChange);
     window.addEventListener("hashchange", route);
-    window.addEventListener("resize", function () { if (S.map) S.map.invalidateSize(); });
+    window.addEventListener("resize", function () {
+      if (S.map) S.map.invalidateSize();
+      if (S.quiz) { restoreQuizPos(); if (!S.quizPos) placeQuizDefault(); }
+    });
     if (EDIT) hint("Bearbeitungsmodus: Klicke in die Karte, um Koordinaten für neue Pins zu erhalten.", 6000);
     route();
   }

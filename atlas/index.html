@@ -75,10 +75,15 @@
 
           <!-- Quiz -->
           <div id="quiz" class="quiz" hidden>
-            <div class="quiz-head"><strong>Quiz: Orte finden</strong><span id="quiz-score"></span><button class="x" data-action="quiz-close" aria-label="Quiz beenden">&times;</button></div>
+            <div class="quiz-head" tabindex="0" aria-label="Quizfenster verschieben: ziehen oder Pfeiltasten. Doppelklick setzt es zurück." title="Zum Verschieben ziehen (oder Pfeiltasten) · Doppelklick: Ausgangsposition">
+              <svg class="grip" viewBox="0 0 12 18" aria-hidden="true"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg>
+              <strong>Orte finden</strong><span id="quiz-score"></span><button class="x" data-action="quiz-close" aria-label="Quiz beenden">&times;</button>
+            </div>
             <p id="quiz-question"></p>
-            <p id="quiz-feedback" class="quiz-feedback"></p>
-            <button id="quiz-next" class="btn" hidden>Weiter</button>
+            <div class="quiz-foot">
+              <p id="quiz-feedback" class="quiz-feedback"></p>
+              <button id="quiz-next" class="btn" hidden>Weiter</button>
+            </div>
           </div>
 
           <!-- Legende -->

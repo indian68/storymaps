@@ -107,11 +107,18 @@ button { font: inherit; color: inherit; }
 .hint { position: absolute; z-index: 1001; left: 50%; transform: translateX(-50%); bottom: 26px; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 8px 14px; font-size: 14px; box-shadow: var(--shadow); max-width: 90%; text-align: center; }
 
 /* Quiz */
-.quiz { position: absolute; z-index: 1001; left: 50%; transform: translateX(-50%); bottom: 26px; width: min(440px, calc(100% - 24px)); background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 16px; }
-.quiz-head { display: flex; align-items: center; gap: 10px; }
-.quiz-head span { margin-left: auto; font-size: 14px; color: var(--ink-2); }
-.quiz p { margin: 8px 0; }
-#quiz-question { font-size: 17px; }
+.quiz { position: absolute; z-index: 1001; right: 12px; bottom: 26px; width: min(350px, calc(100% - 24px)); background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); padding: 10px 14px 12px; }
+.quiz.dragging { box-shadow: 0 8px 28px rgba(0, 0, 0, .3); opacity: .96; }
+.quiz-head { display: flex; align-items: center; gap: 10px; margin: -10px -14px 0; padding: 10px 14px 6px; border-radius: 12px 12px 0 0; cursor: grab; touch-action: none; user-select: none; }
+.quiz.dragging .quiz-head { cursor: grabbing; }
+.quiz-head:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.quiz-head .grip { width: 10px; height: 16px; fill: var(--ink-2); flex: none; }
+#quiz-score { margin-left: auto; font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+.quiz p { margin: 6px 0; }
+/* Fußzeile mit fester Höhe, damit das Fenster nach der Antwort nicht wächst */
+.quiz-foot { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.quiz-foot .quiz-feedback { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.35; }
+#quiz-question { font-size: 16px; }
 .quiz-feedback { font-weight: 600; }
 .quiz-feedback.ok { color: var(--ok); }
 .quiz-feedback.no { color: var(--danger); }
@@ -219,6 +226,7 @@ button { font: inherit; color: inherit; }
   .search-results { position: absolute; bottom: 46px; left: 0; right: 0; }
   .info { bottom: 64px; }
   .quiz, .hint { bottom: 64px; }
+  .quiz { left: 12px; right: 12px; width: auto; }
   .drawbar { top: auto; bottom: 64px; }
   .sheet { width: 130px; }
   .sheet img { height: 72px; }
