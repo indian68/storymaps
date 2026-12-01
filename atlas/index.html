@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interaktiver Atlas</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/atlas.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="app-header">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 7l8-3 8 3 8-3v21l-8 3-8-3-8 3z" fill="currentColor" opacity=".18"/><path d="M4 7l8-3 8 3 8-3v21l-8 3-8-3-8 3zM12 4v21M20 7v21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <div>
+          <h1 id="app-title">Interaktiver Atlas</h1>
+          <p id="app-subtitle"></p>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <nav class="region-nav" aria-label="Regionen">
+        <h2>Regionen</h2>
+        <ul id="region-list"></ul>
+      </nav>
+
+      <main class="stage">
+        <div id="viewer" class="viewer">
+          <div id="map" class="map"></div>
+          <div id="picture" class="picture" hidden>
+            <img id="picture-img" alt="">
+            <div id="lens" class="lens" hidden></div>
+          </div>
+
+          <!-- Werkzeugleiste -->
+          <div class="toolbar" role="toolbar" aria-label="Kartenwerkzeuge">
+            <button class="tb" data-action="home" title="Zurück zum Start" aria-label="Zurück zum Start"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg></button>
+            <button class="tb" data-action="zoomin" title="Hineinzoomen" aria-label="Hineinzoomen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button class="tb" data-action="zoomout" title="Herauszoomen" aria-label="Herauszoomen"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <span class="tb-sep"></span>
+            <div class="tb-group">
+              <button class="tb" data-action="pins" title="Pins ein-/ausblenden" aria-label="Pins" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0112 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></button>
+              <div id="pin-menu" class="dropdown" hidden></div>
+            </div>
+            <button class="tb" data-action="grid" title="Planquadrate" aria-label="Planquadrate" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg></button>
+            <button class="tb" data-action="draw" title="Zeichnen &amp; Messen" aria-label="Zeichnen und Messen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16zM14 7l3 3"/></svg></button>
+            <button class="tb" data-action="quiz" title="Quiz: Orte finden" aria-label="Quiz" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg></button>
+            <span class="tb-sep"></span>
+            <button class="tb" data-action="legend" title="Legende" aria-label="Legende"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><rect x="3.5" y="4.5" width="3" height="3"/><rect x="3.5" y="10.5" width="3" height="3"/><rect x="3.5" y="16.5" width="3" height="3"/></svg></button>
+            <button class="tb" data-action="fullscreen" title="Vollbild" aria-label="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+            <button class="tb" data-action="print" title="Drucken" aria-label="Drucken"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 18H4v-8h16v8h-3M7 14h10v7H7z"/></svg></button>
+          </div>
+
+          <!-- Zeichenwerkzeuge -->
+          <div id="drawbar" class="drawbar" hidden role="toolbar" aria-label="Zeichenwerkzeuge">
+            <button class="db" data-tool="point" title="Punkt setzen">● Punkt</button>
+            <button class="db" data-tool="text" title="Beschriftung setzen">T Text</button>
+            <button class="db" data-tool="line" title="Linie zeichnen und Strecke messen">╱ Strecke</button>
+            <button class="db" data-tool="area" title="Fläche zeichnen und messen">▱ Fläche</button>
+            <button class="db" data-tool="free" title="Freihand zeichnen">✎ Freihand</button>
+            <button class="db" data-tool="erase" title="Einzelne Zeichnung löschen">⌫ Radierer</button>
+            <div class="swatches" id="swatches"></div>
+            <button class="db db-finish" data-tool="finish" hidden>✓ Fertig</button>
+            <button class="db db-danger" data-tool="clear" title="Alle Zeichnungen auf diesem Kartenblatt löschen">Alles löschen</button>
+          </div>
+
+          <div class="search">
+            <input id="search" type="search" placeholder="Ort oder Planquadrat (z. B. C 4) …" autocomplete="off" aria-label="Suche">
+            <ul id="search-results" class="search-results" hidden></ul>
+          </div>
+
+          <div id="info" class="info" aria-live="polite"></div>
+          <div id="hint" class="hint" hidden></div>
+
+          <!-- Quiz -->
+          <div id="quiz" class="quiz" hidden>
+            <div class="quiz-head"><strong>Quiz: Orte finden</strong><span id="quiz-score"></span><button class="x" data-action="quiz-close" aria-label="Quiz beenden">&times;</button></div>
+            <p id="quiz-question"></p>
+            <p id="quiz-feedback" class="quiz-feedback"></p>
+            <button id="quiz-next" class="btn" hidden>Weiter</button>
+          </div>
+
+          <!-- Legende -->
+          <aside id="legend" class="legend" aria-label="Legende" aria-hidden="true">
+            <div class="legend-head"><h3>Legende</h3><button class="x" data-action="legend-close" aria-label="Legende schließen">&times;</button></div>
+            <div id="legend-body"></div>
+          </aside>
+        </div>
+
+        <div class="sheets" aria-label="Kartenblätter">
+          <div id="sheet-list" class="sheet-list" role="tablist"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="lightbox" class="lightbox" hidden>
+    <figure><img id="lightbox-img" alt=""><figcaption id="lightbox-cap"></figcaption></figure>
+    <button class="x" data-action="lightbox-close" aria-label="Bild schließen">&times;</button>
+  </div>
+
+  <div id="textinput" class="textinput" hidden>
+    <input id="textinput-field" type="text" placeholder="Beschriftung eingeben, Enter" maxlength="60">
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="config/atlas-config.js"></script>
+  <script src="js/atlas.js"></script>
+</body>
+</html>
