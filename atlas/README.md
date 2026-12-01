@@ -64,9 +64,19 @@ atlas/
 
 Hinweis: Wenn man `index.html` direkt per Doppelklick öffnet (`file://`), funktioniert alles. Grund: Die Konfiguration ist eine JS-Datei und keine JSON-Datei, die nachgeladen werden müsste.
 
+## Technische Voraussetzungen
+
+- **Server**: Jeder Webserver, der statische Dateien ausliefert, z. B. Apache, nginx, IIS, Schul-Webspace, GitHub Pages oder Netlify. Kein PHP, keine Datenbank, kein Node.js und kein Build-Schritt nötig.
+- **HTTPS** wird empfohlen. Nur damit funktioniert im Bearbeitungsmodus das automatische Kopieren der Koordinaten.
+- **MIME-Typ** `image/svg+xml` für `.svg`. Bei gängigen Servern ist das voreingestellt. Unter IIS muss man es eventuell ergänzen.
+- **Browser**: aktuelle Versionen von Chrome, Edge, Firefox und Safari, auch auf Tablets und Smartphones.
+- **Internet**: Eigene Bildkarten und Leaflet liegen im Paket, dafür ist also kein Internet nötig. Nur Online-Kartenblätter (`type: "tiles"`) laden Kacheln von basemap.at bzw. OpenStreetMap.
+- **Speicher**: Zeichnungen werden im `localStorage` des jeweiligen Browsers gespeichert. Sie sind nicht zentral gesichert und werden nicht zwischen Geräten geteilt.
+- **Lokal testen**: `python3 -m http.server` im Ordner `atlas/` starten und `http://localhost:8000` öffnen. Ein Doppelklick auf `index.html` funktioniert ebenfalls.
+
 ## Veröffentlichen
 
-- **Webserver, Schul-Website oder GitHub Pages**: den Ordner `atlas/` hochladen.
+- **Webserver, Schul-Website oder GitHub Pages**: den Ordner `atlas/` hochladen. Der Ordner `tools/` wird online nicht gebraucht.
 - **Moodle**: den Ordner als ZIP über die Aktivität „Datei“ oder „Verzeichnis“ hochladen, oder als iframe einbinden.
 - **H5P oder andere Plattformen**: per iframe einbetten, z. B. `…/atlas/index.html?embed=1#musterland/physisch`.
 
