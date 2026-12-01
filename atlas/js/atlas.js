@@ -12,6 +12,9 @@
   var params = new URLSearchParams(location.search);
   var EDIT = params.get("edit") === "1";
   var COLORS = ["#c0272d", "#1f6fb2", "#2e8540", "#e07b00", "#1f2328"];
+  // Trennzeichen im Direktlink (#region/blatt). Gelesen werden immer "/" und "--".
+  var SEP = window.ATLAS_HASH_SEP || "/";
+  function hashFor(region, sheet) { return region + (sheet ? SEP + sheet : ""); }
 
   var store = {
     get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -103,13 +106,13 @@
     S.region.sheets.forEach(function (sh) {
       list.appendChild(el("button", {
         class: "sheet", role: "tab", "data-sheet": sh.id, "aria-selected": "false",
-        onclick: function () { location.hash = S.region.id + "/" + sh.id; }
+        onclick: function () { location.hash = hashFor(S.region.id, sh.id); }
       }, [el("img", { src: sh.thumb || sh.src || "", alt: "", loading: "lazy" }), el("span", { text: sh.label })]));
     });
   }
 
   function route() {
-    var parts = decodeURIComponent(location.hash.replace(/^#/, "")).split("/");
+    var parts = decodeURIComponent(location.hash.replace(/^#/, "")).split(/\/|--/);
     var region = CFG.regions.filter(function (r) { return r.id === parts[0]; })[0] || CFG.regions[0];
     var sheet = region.sheets.filter(function (s) { return s.id === parts[1]; })[0] || region.sheets[0];
     if (region !== S.region) {
@@ -182,7 +185,7 @@
     map.on("click", onMapClick);
     map.on("popupopen", function (e) {
       // Popup an die Kartenhöhe anpassen (scrollt bei langen Texten)
-      var mh = Math.max(200, map.getSize().y - 110);
+      var mh = Math.max(180, map.getSize().y - 170);
       if (e.popup.options.maxHeight !== mh) { e.popup.options.maxHeight = mh; e.popup.update(); }
     });
   }
@@ -306,7 +309,7 @@
     }
     if (p.link) {
       box.appendChild(el("div", { class: "pop-actions" }, [el("button", { class: "btn", text: p.link.label || "Mehr", onclick: function () {
-        location.hash = (p.link.region || S.region.id) + "/" + p.link.sheet;
+        location.hash = hashFor(p.link.region || S.region.id, p.link.sheet);
       } })]));
     }
     return box;
@@ -462,7 +465,16 @@
       b.addEventListener("click", function () {
         var t = b.dataset.tool;
         if (t === "clear") {
-          if (S.drawLayer && S.drawLayer.getLayers().length && confirm("Alle Zeichnungen auf diesem Kartenblatt löschen?")) { S.drawLayer.clearLayers(); saveDrawings(); }
+          // Bestätigung in der Seite statt confirm() (in eingebetteten Seiten oft blockiert)
+          if (!S.drawLayer || !S.drawLayer.getLayers().length) { hint("Es gibt noch keine Zeichnungen.", 1800); return; }
+          if (b.dataset.armed === "1") {
+            S.drawLayer.clearLayers(); saveDrawings();
+            clearTimeout(b._t); b.dataset.armed = ""; b.textContent = "Alles löschen"; b.classList.remove("armed");
+            hint("Alle Zeichnungen gelöscht.", 1800);
+          } else {
+            b.dataset.armed = "1"; b.textContent = "Wirklich alles löschen?"; b.classList.add("armed");
+            b._t = setTimeout(function () { b.dataset.armed = ""; b.textContent = "Alles löschen"; b.classList.remove("armed"); }, 4000);
+          }
           return;
         }
         if (t === "finish") { finishShape(); return; }
@@ -775,7 +787,7 @@
     $("#app-title").textContent = CFG.title;
     $("#app-subtitle").textContent = CFG.subtitle || "";
     if (params.get("embed") === "1" || params.get("nonav") === "1") $("#app").classList.add("embed");
-    if (params.get("region") && !location.hash) location.hash = params.get("region") + (params.get("sheet") ? "/" + params.get("sheet") : "");
+    if (params.get("region") && !location.hash) location.hash = hashFor(params.get("region"), params.get("sheet"));
 
     buildRegions();
     buildDrawbar();
