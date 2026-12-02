@@ -205,16 +205,23 @@
       map.setMaxBounds(fitB.pad(0.35));
     } else if (sheet.type === "tiles") {
       map = L.map("map", { zoomControl: false, minZoom: sheet.minZoom || 3, maxZoom: sheet.maxZoom || 18, maxBoundsViscosity: 0.8 });
-      var errors = 0, layer = L.tileLayer(sheet.url, { attribution: sheet.attribution, maxZoom: sheet.maxZoom || 18, subdomains: sheet.subdomains || "abc" }).addTo(map);
-      if (sheet.fallbackUrl) {
-        layer.on("tileerror", function () {
-          if (++errors === 4) {
-            map.removeLayer(layer);
-            L.tileLayer(sheet.fallbackUrl, { attribution: sheet.fallbackAttribution, maxZoom: 19 }).addTo(map);
-            hint("Ersatzkarte (OpenStreetMap) geladen.", 3000);
-          }
-        });
-      }
+      var errors = 0, loaded = 0, gaveUp = false;
+      var layer = L.tileLayer(sheet.url, { attribution: sheet.attribution, maxZoom: sheet.maxZoom || 18, subdomains: sheet.subdomains || "abc" }).addTo(map);
+      layer.on("tileload", function () { loaded++; });
+      layer.on("tileerror", function () {
+        // Einzelne fehlende Kacheln sind normal (z. B. liefert basemap.at außerhalb Österreichs nichts).
+        // Nur wenn der Dienst gar nichts liefert, gilt er als ausgefallen.
+        if (gaveUp || loaded > 0 || ++errors < 6) return;
+        gaveUp = true;
+        // OpenStreetMap verlangt die Herkunftsangabe einer Webseite – bei lokal geöffneten Dateien fehlt sie.
+        if (sheet.fallbackUrl && /^https?:$/.test(location.protocol)) {
+          map.removeLayer(layer);
+          L.tileLayer(sheet.fallbackUrl, { attribution: sheet.fallbackAttribution, maxZoom: 19 }).addTo(map);
+          hint("Der Kartendienst antwortet nicht – Ersatzkarte (OpenStreetMap) geladen.", 4000);
+        } else {
+          hint("Die Online-Karte ist gerade nicht erreichbar. Die übrigen Kartenblätter funktionieren auch ohne Internet.", 6000);
+        }
+      });
       if (sheet.bounds) map.setMaxBounds(L.latLngBounds(sheet.bounds).pad(0.3));
       map.setView(sheet.center, sheet.zoom);
     } else {

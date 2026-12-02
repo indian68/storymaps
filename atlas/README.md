@@ -68,6 +68,7 @@ Weitere Bundesländer oder Länder: Für eine eigene Karte reicht ein Bild (`typ
 - **MIME-Typ** `image/svg+xml` für `.svg`. Bei gängigen Servern ist das voreingestellt. Unter IIS muss man es eventuell ergänzen.
 - **Browser**: aktuelle Versionen von Chrome, Edge, Firefox und Safari, auch auf Tablets und Smartphones.
 - **Internet**: Karten, Daten und Bibliotheken liegen im Paket. Nur Online-Kartenblätter (`type: "tiles"`) laden Kacheln von basemap.at bzw. OpenStreetMap.
+  basemap.at liefert nur Kacheln für Österreich; außerhalb bleibt die Karte leer. Fällt basemap.at ganz aus, springt OpenStreetMap ein – aber nur, wenn der Atlas über einen Webserver läuft. OpenStreetMap verlangt die Herkunftsangabe einer Webseite und sperrt lokal geöffnete Dateien („Access blocked“).
 - **Speicher**: Zeichnungen und der Editor-Entwurf liegen im Browser (`localStorage`, IndexedDB). Sie sind nicht zentral gesichert und werden nicht zwischen Geräten geteilt.
 - **Lokal testen**: `python3 -m http.server` im Ordner `atlas/` starten und `http://localhost:8000` (Atlas) bzw. `http://localhost:8000/editor.html` öffnen. Ein Doppelklick auf `index.html` funktioniert ebenfalls.
 
