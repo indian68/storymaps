@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anleitung – Interaktiver Atlas</title>
+  <style>
+    /* Leseseite: links Inhaltsverzeichnis, rechts Text mit Screenshots */
+    :root {
+      --accent: #1f5f99; --accent-soft: #e3edf7; --ink: #1f2328; --ink-2: #57606a; --line: #d6d9de;
+      --bg: #f6f7f8; --panel: #ffffff; --tip: #eaf5ec; --tip-ink: #1f5e2c; --warn: #fff4d6; --warn-ink: #7a4f00;
+      --code: #eef1f4; --font: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --accent: #7ab4ff; --accent-soft: #1d2b3d; --ink: #e8e6e3; --ink-2: #a9adb3; --line: #3a3d42; --bg: #16181b; --panel: #202327;
+        --tip: #1b2e20; --tip-ink: #9fdcaa; --warn: #3a3020; --warn-ink: #f3c969; --code: #2a2d32; color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --accent: #7ab4ff; --accent-soft: #1d2b3d; --ink: #e8e6e3; --ink-2: #a9adb3; --line: #3a3d42; --bg: #16181b; --panel: #202327;
+      --tip: #1b2e20; --tip-ink: #9fdcaa; --warn: #3a3020; --warn-ink: #f3c969; --code: #2a2d32; color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body { margin: 0; font: 16px/1.6 var(--font); color: var(--ink); background: var(--bg); }
+    a { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    header.top { background: var(--panel); border-bottom: 3px solid var(--accent); padding: 18px max(16px, env(safe-area-inset-right, 0px)) 18px max(16px, env(safe-area-inset-left, 0px)); }
+    header.top .in { max-width: 1180px; margin: 0 auto; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    header.top h1 { margin: 0; font-size: 24px; line-height: 1.25; text-wrap: balance; }
+    header.top p { margin: 2px 0 0; color: var(--ink-2); }
+    header.top nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { display: inline-block; border: 1px solid var(--accent); color: var(--accent); border-radius: 8px; padding: 6px 12px; text-decoration: none; font-weight: 600; font-size: 14px; }
+    .btn.solid { background: var(--accent); color: var(--panel); }
+    .layout { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 80px max(16px, env(safe-area-inset-left, 0px)); }
+    .toc { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 14px; }
+    .toc strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); margin-bottom: 6px; }
+    .toc ol { margin: 0; padding-left: 30px; }
+    .toc li { margin: 3px 0; }
+    .toc a { color: var(--ink); text-decoration: none; }
+    .toc a:hover { color: var(--accent); text-decoration: underline; }
+    main { min-width: 0; max-width: 78ch; }
+    h2 { font-size: 22px; margin: 48px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); text-wrap: balance; }
+    h2:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+    h3 { font-size: 18px; margin: 28px 0 6px; }
+    h4 { font-size: 15px; margin: 18px 0 4px; }
+    p, li { max-width: 72ch; }
+    ul, ol { padding-left: 22px; }
+    li { margin: 4px 0; }
+    code { overflow-wrap: anywhere; }
+    code, kbd { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+    pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.5; }
+    pre code { background: none; padding: 0; }
+    .ui { font-weight: 600; }
+    .box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; }
+    .box p { margin: 6px 0; }
+    .tip { background: var(--tip); color: var(--tip-ink); }
+    .warn { background: var(--warn); color: var(--warn-ink); }
+    .box strong:first-child { display: block; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; background: var(--panel); }
+    th, td { text-align: left; vertical-align: top; padding: 8px 10px; border: 1px solid var(--line); }
+    th { background: var(--accent-soft); }
+    figure { margin: 18px 0; }
+    figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+    figure.narrow img { max-width: 360px; width: 100%; }
+    figcaption { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
+    .steps { counter-reset: s; list-style: none; padding-left: 0; }
+    .steps > li { counter-increment: s; position: relative; padding-left: 38px; margin: 10px 0; }
+    .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--panel); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+    .check { list-style: none; padding-left: 0; }
+    .check li { padding-left: 28px; position: relative; }
+    .check li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 15px; height: 15px; border: 2px solid var(--ink-2); border-radius: 3px; }
+    dl dt { font-weight: 700; margin-top: 14px; }
+    dl dd { margin: 2px 0 0; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; gap: 20px; }
+      .toc { position: static; max-height: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+    }
+    @media print {
+      header.top nav, .toc { display: none; }
+      .layout { display: block; padding: 0; }
+      body { background: #fff; }
+      h2 { break-after: avoid; } figure { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="in">
+      <div>
+        <h1>Anleitung: Eigenen interaktiven Atlas erstellen</h1>
+        <p>Mit dem Atlas-Editor Regionen, Karten, Texte, Bilder, Quiz und stumme Karten einbauen und veröffentlichen.</p>
+      </div>
+      <nav aria-label="Schnellzugriff">
+        <a class="btn solid" href="editor.html">Editor öffnen</a>
+        <a class="btn" href="index.html">Atlas öffnen</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Inhalt">
+      <strong>Inhalt</strong>
+      <ol>
+        <li><a href="#ueberblick">Überblick: Was geht, was nicht</a></li>
+        <li><a href="#voraussetzungen">Was du brauchst</a></li>
+        <li><a href="#vorbereitung">Inhalte vorbereiten</a></li>
+        <li><a href="#starten">Editor starten</a></li>
+        <li><a href="#aufbau">Der Editor im Überblick</a></li>
+        <li><a href="#projekt">Projekt beginnen</a></li>
+        <li><a href="#allgemein">Allgemein und Kategorien</a></li>
+        <li><a href="#regionen">Regionen anlegen</a></li>
+        <li><a href="#blaetter">Kartenblätter</a></li>
+        <li><a href="#pins">Pins: Orte, Texte, Bilder</a></li>
+        <li><a href="#quiz">Quiz einrichten</a></li>
+        <li><a href="#stumm">Stumme Karte und Beschriftungsübung</a></li>
+        <li><a href="#export">Prüfen und exportieren</a></li>
+        <li><a href="#veroeffentlichen">Veröffentlichen</a></li>
+        <li><a href="#pflege">Später ändern, im Team arbeiten</a></li>
+        <li><a href="#rechte">Rechte und Datenschutz</a></li>
+        <li><a href="#probleme">Häufige Probleme</a></li>
+        <li><a href="#checkliste">Checkliste</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <h2 id="ueberblick">1. Überblick: Was geht, was nicht</h2>
+      <p>Der Atlas besteht aus zwei Teilen:</p>
+      <ul>
+        <li><strong>Atlas</strong> (<code>index.html</code>) – das, was Schülerinnen und Schüler sehen: Karten, Pins mit Texten und Bildern, Quiz, stumme Karten, Zeichnen und Messen.</li>
+        <li><strong>Editor</strong> (<code>editor.html</code>) – der Generator, mit dem du alle Inhalte im Browser einbaust, ohne Programmcode zu ändern. Rechts siehst du immer eine Live-Vorschau des echten Atlas.</li>
+      </ul>
+      <p>Mit dem Editor kannst du für <strong>jedes Land und jede Region</strong> einen Atlas bauen. Als Karten stehen dir zur Verfügung:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Kartenart</th><th>Wofür</th><th>Gebiet</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Online-Karte</strong></td><td>Topografische Karte oder Luftbild aus dem Internet, ohne eigenes Kartenmaterial</td><td>weltweit (OpenStreetMap, OpenTopoMap) bzw. Österreich (basemap.at)</td></tr>
+          <tr><td><strong>Eigene Karte als Bild</strong></td><td>Eingescannte oder selbst gezeichnete Karten, Themenkarten, historische Karten, <strong>stumme Karten</strong></td><td>beliebig</td></tr>
+          <tr><td><strong>Bild mit Lupe</strong></td><td>Detailbilder, z. B. Stadtplanausschnitt, Schaubild</td><td>beliebig</td></tr>
+          <tr><td><strong>Vektorkarte</strong></td><td>Karte mit Ebenen (Grenzen, Flüsse, Städte …), automatisch stumm schaltbar</td><td><strong>derzeit nur Niederösterreich</strong></td></tr>
+        </tbody>
+      </table></div>
+      <div class="box warn">
+        <strong>Grenze des Editors</strong>
+        <p>Vektorkarten (wie die physische, politische und stumme Karte von Niederösterreich) beruhen auf aufbereiteten Geodaten. Für ein anderes Bundesland oder Land muss diese Datei einmalig technisch erzeugt werden (Skript <code>tools/build_noe_data.py</code>). Das geht nicht im Editor. Für alle anderen Gebiete verwendest du Online-Karten und eigene Kartenbilder – damit funktionieren Pins, Quiz und Beschriftungsübungen genauso.</p>
+      </div>
+
+      <h2 id="voraussetzungen">2. Was du brauchst</h2>
+      <h3>Technik</h3>
+      <ul>
+        <li><strong>Computer</strong> (Windows, macOS oder Linux) mit aktuellem <strong>Chrome, Edge oder Firefox</strong>. Safari geht für den Atlas, der Editor ist mit Chrome/Edge/Firefox getestet. Der Editor ist für Bildschirme ab etwa 1100 px Breite gedacht, nicht für Smartphones.</li>
+        <li>Das <strong>Atlas-Paket</strong> (Ordner <code>interaktiver-atlas</code>, z. B. aus <code>interaktiver-atlas.zip</code>).</li>
+        <li>Zum Arbeiten am besten einen <strong>lokalen Webserver</strong> – das ist ein einziger Befehl, siehe <a href="#starten">Kapitel 4</a>. Dafür brauchst du <strong>Python 3</strong> (kostenlos, <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org</a>). Alternativ arbeitest du direkt auf dem Webspace der Schule.</li>
+        <li>Zum Veröffentlichen: <strong>Webspace</strong> (Schulwebsite, Hosting-Paket, GitHub Pages …) oder eine Lernplattform wie <strong>Moodle</strong>. Es reicht ein Speicherplatz für normale Dateien – kein PHP, keine Datenbank, kein Node.js. HTTPS wird empfohlen.</li>
+        <li><strong>Internet</strong> nur für Online-Karten. Alles andere läuft auch offline.</li>
+      </ul>
+      <h3>Inhalte</h3>
+      <ul>
+        <li><strong>Karten</strong>, die du verwenden darfst: selbst gezeichnete oder eingescannte eigene Karten, Karten unter freier Lizenz, oder du nutzt nur Online-Karten.</li>
+        <li><strong>Fotos</strong> mit Nutzungsrecht (eigene Fotos, CC-Lizenzen, gekaufte Lizenzen) samt Angabe für den Bildnachweis.</li>
+        <li><strong>Texte</strong> für die Orte, <strong>Aufgaben mit Lösungen</strong> und ggf. eigene <strong>Quizfragen</strong>.</li>
+        <li>Für Ortspositionen: entweder du klickst sie im Editor in der Karte an (der einfachste Weg), oder du hast Koordinaten (Breite/Länge), z. B. aus einem Kartendienst.</li>
+      </ul>
+      <h3>Empfohlene Bildgrößen</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Bild</th><th>Format</th><th>Größe</th><th>Hinweis</th></tr></thead>
+        <tbody>
+          <tr><td>Kartenbild (eigene Karte, stumme Karte)</td><td>JPG, PNG oder SVG</td><td>3000–6000 px an der langen Seite, möglichst unter 5 MB</td><td>Je größer, desto schärfer beim Hineinzoomen. Stumme Karten am besten PNG oder SVG.</td></tr>
+          <tr><td>Foto im Pin</td><td>JPG</td><td>ca. 1200 × 800 px, unter 500 KB</td><td>Querformat 3 : 2; das Bild wird in diesem Format angezeigt und lässt sich vergrößern.</td></tr>
+          <tr><td>Bild mit Lupe</td><td>JPG oder PNG</td><td>ca. 2000–3000 px</td><td>Die Lupe vergrößert das Bild 2,5-fach (einstellbar).</td></tr>
+          <tr><td>Vorschaubild (optional)</td><td>JPG, PNG, SVG</td><td>ca. 300 × 200 px</td><td>Ohne eigenes Vorschaubild wird das Kartenbild verwendet.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="box tip"><strong>Dateinamen</strong><p>Hochgeladene Bilder landen unter <code>assets/uploads/</code>. Der Editor macht aus dem Dateinamen Kleinbuchstaben ohne Umlaute. Zwei Bilder mit gleichem Namen überschreiben einander – gib Fotos daher eindeutige Namen, z. B. <code>wien-stephansdom.jpg</code>.</p></div>
+
+      <h2 id="vorbereitung">3. Inhalte vorbereiten</h2>
+      <p>Bevor du im Editor beginnst, lohnt sich eine kurze Planung – am besten in einer Tabelle:</p>
+      <ol class="steps">
+        <li><strong>Regionen festlegen.</strong> Was soll links in der Liste stehen? Z. B. „Österreich“, „Italien“, „Europa“ – oder Themen wie „Gewässer“, „Wirtschaft“.</li>
+        <li><strong>Kartenblätter je Region.</strong> Welche Karten soll man unten umschalten können? Z. B. Online-Karte, Luftbild, stumme Karte, Klimakarte (als Bild).</li>
+        <li><strong>Kategorien.</strong> Nach welchen Gruppen werden Pins eingefärbt und gefiltert? Z. B. Natur, Sehenswürdigkeit, Wirtschaft, Geschichte. Drei bis fünf sind übersichtlich.</li>
+        <li><strong>Pin-Liste.</strong> Pro Ort: Name, Kategorie, Überschrift, Text (3–5 Sätze), Foto mit Bildnachweis, optional Aufgabe mit Lösung und eigene Quizfrage.</li>
+        <li><strong>Stumme Karten.</strong> Welche Namen sollen die Schülerinnen und Schüler eintragen? Bei eigenen Kartenbildern wird jeder Name ein Pin.</li>
+        <li><strong>Rechte klären</strong> (siehe <a href="#rechte">Kapitel 16</a>).</li>
+      </ol>
+
+      <h2 id="starten">4. Editor starten</h2>
+      <p>Der Editor ist eine Webseite im Atlas-Ordner. Es gibt drei Wege, ihn zu öffnen:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Weg</th><th>Vorteile</th><th>Einschränkungen</th></tr></thead>
+        <tbody>
+          <tr><td><strong>A – Lokaler Webserver</strong> (empfohlen)</td><td>Alles funktioniert, auch Komplettpaket-Export und OpenStreetMap.</td><td>Einmal Python installieren.</td></tr>
+          <tr><td><strong>B – Auf dem Webspace</strong></td><td>Kein Python nötig; Atlas-Ordner hochladen und <code>…/editor.html</code> aufrufen.</td><td>Nur sinnvoll, wenn der Editor dort (vorübergehend) liegen darf.</td></tr>
+          <tr><td><strong>C – Doppelklick</strong> auf <code>editor.html</code></td><td>Sofort, ohne Installation.</td><td>Kein Komplettpaket-Export (nur Änderungspaket); OpenStreetMap-Kacheln werden gesperrt.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Weg A unter Windows</h3>
+      <ol class="steps">
+        <li>Python von <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org</a> installieren. Bei der Installation <span class="ui">„Add python.exe to PATH“</span> anhaken.</li>
+        <li>Den Atlas-Ordner im Explorer öffnen (den Ordner, in dem <code>index.html</code> und <code>editor.html</code> liegen).</li>
+        <li>Oben in die Adresszeile des Explorers <code>cmd</code> tippen und Enter drücken. Es öffnet sich ein schwarzes Fenster in diesem Ordner.</li>
+        <li>Eingeben und Enter drücken:
+          <pre><code>py -m http.server 8000</code></pre></li>
+        <li>Im Browser aufrufen: <code>http://localhost:8000/editor.html</code></li>
+        <li>Zum Beenden das schwarze Fenster schließen (oder <kbd>Strg</kbd>+<kbd>C</kbd>).</li>
+      </ol>
+      <h3>Weg A unter macOS oder Linux</h3>
+      <ol class="steps">
+        <li>Programm <span class="ui">Terminal</span> öffnen. <code>cd </code> tippen (mit Leerzeichen), dann den Atlas-Ordner ins Terminalfenster ziehen und Enter drücken.</li>
+        <li>Eingeben und Enter drücken:
+          <pre><code>python3 -m http.server 8000</code></pre></li>
+        <li>Im Browser aufrufen: <code>http://localhost:8000/editor.html</code> – beenden mit <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li>
+      </ol>
+      <div class="box warn">
+        <strong>Immer dieselbe Adresse verwenden</strong>
+        <p>Der Editor speichert deinen Entwurf im Browser – und zwar getrennt nach Adresse. Ein Entwurf unter <code>http://localhost:8000</code> ist unter <code>http://localhost:8001</code>, per Doppelklick oder auf dem Webspace <em>nicht</em> sichtbar. Arbeite daher immer auf demselben Weg im selben Browser. Zum Umziehen: Konfiguration exportieren und am neuen Ort importieren (<a href="#pflege">Kapitel 15</a>).</p>
+      </div>
+
+      <h2 id="aufbau">5. Der Editor im Überblick</h2>
+      <figure>
+        <img src="assets/anleitung/editor-ueberblick.jpg" width="1440" height="860" alt="Editor mit drei Spalten: links Inhalte, Mitte Formular für den Pin Stift Melk, rechts Vorschau mit geöffnetem Popup">
+        <figcaption>Links die Inhalte, in der Mitte das Formular zum ausgewählten Eintrag, rechts die Live-Vorschau.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Links</strong>: <span class="ui">Allgemein</span>, <span class="ui">Kategorien</span>, die Regionen mit ihren Kartenblättern und Pins, ganz unten <span class="ui">Prüfen &amp; Exportieren</span>. Mit <span class="ui">+ Region</span>, <span class="ui">+ Blatt</span> und <span class="ui">+ Pin</span> legst du Neues an. Ein ⚠ zeigt fehlende Angaben.</li>
+        <li><strong>Mitte</strong>: das Formular. Änderungen werden sofort übernommen und automatisch gespeichert (oben steht „Entwurf gespeichert · Uhrzeit“). Es gibt keinen Speichern-Knopf.</li>
+        <li><strong>Rechts</strong>: der echte Atlas mit deinen Änderungen. Du kannst darin alles ausprobieren – Popups öffnen, Quiz spielen, Übungen machen.</li>
+        <li><strong>Oben</strong>: <span class="ui">Atlas öffnen</span> zeigt den <em>veröffentlichten</em> Stand (noch ohne deinen Entwurf). <span class="ui">Exportieren …</span> springt zu „Prüfen &amp; Exportieren“.</li>
+      </ul>
+      <div class="box tip"><strong>Löschen mit Sicherheitsabfrage</strong><p>Knöpfe wie <span class="ui">Löschen</span> fragen nach: Beim ersten Klick steht „Wirklich löschen?“ auf dem Knopf, erst ein zweiter Klick innerhalb von vier Sekunden löscht.</p></div>
+
+      <h2 id="projekt">6. Projekt beginnen</h2>
+      <p>Du hast zwei Möglichkeiten:</p>
+      <ul>
+        <li><strong>Vorlage anpassen</strong>: Der Editor startet mit dem Beispiel-Atlas (Niederösterreich und Oberösterreich). Du kannst ihn erweitern, Pins ändern oder Regionen löschen.</li>
+        <li><strong>Neu anfangen</strong>: <span class="ui">Prüfen &amp; Exportieren</span> → <span class="ui">Neues leeres Projekt</span> (zweimal klicken). Du bekommst eine Region „Neue Region“ mit einer weltweiten Online-Karte und den drei Standard-Kategorien. Hochgeladene Bilder des bisherigen Entwurfs werden dabei entfernt.</li>
+      </ul>
+      <p>Wenn du den Beispiel-Atlas später wieder brauchst: <span class="ui">Entwurf verwerfen</span> lädt den Stand aus dem Atlas-Ordner.</p>
+
+      <h2 id="allgemein">7. Allgemein und Kategorien</h2>
+      <h3>Allgemein</h3>
+      <ul>
+        <li><span class="ui">Titel</span> und <span class="ui">Untertitel</span> stehen oben im Atlas.</li>
+        <li><span class="ui">Akzentfarbe</span> färbt Knöpfe, Auswahlrahmen und die Linie unter dem Titel.</li>
+        <li><span class="ui">Pins beim Öffnen sichtbar</span>: ausschalten, wenn Schüler/innen die Pins erst selbst einblenden sollen.</li>
+        <li><span class="ui">Quiz „Orte finden“ – Standard</span>: Fragen pro Runde, Toleranz in km und der Fragetext. <code>{name}</code> wird durch den Ortsnamen ersetzt, z. B. „Wo liegt {name}?“.</li>
+        <li><span class="ui">Pin-Symbole</span>: Zeichen und Bedeutung der drei Symbole (Standard: i = Wissen, ? = Rätsel, ! = Tipp).</li>
+      </ul>
+      <h3>Kategorien</h3>
+      <p>Jede Kategorie hat einen Namen und eine Farbe. Pins werden in dieser Farbe gezeichnet und lassen sich im Atlas nach Kategorien ein- und ausblenden. Mit <span class="ui">+ Kategorie</span> kommt eine neue dazu. Eine Kategorie, die noch Pins verwenden, lässt sich nicht löschen – ordne die Pins vorher um.</p>
+
+      <h2 id="regionen">8. Regionen anlegen</h2>
+      <ol class="steps">
+        <li>Links <span class="ui">+ Region</span> klicken. Die neue Region bekommt eine weltweite Online-Karte (OpenStreetMap) als erstes Kartenblatt.</li>
+        <li><span class="ui">Name</span> eintragen (z. B. „Italien“) und optional eine <span class="ui">Kurzbeschreibung</span> (steht klein darunter).</li>
+        <li>Die <span class="ui">Kennung</span> wird für Direktlinks verwendet (<code>index.html#italien</code>). Nur Kleinbuchstaben, Ziffern, Bindestriche.</li>
+        <li>Mit <span class="ui">▲ nach oben</span> / <span class="ui">▼ nach unten</span> änderst du die Reihenfolge in der Liste.</li>
+      </ol>
+
+      <h2 id="blaetter">9. Kartenblätter</h2>
+      <p>Wähle die Region aus, dann <span class="ui">+ Blatt</span> oder ein vorhandenes Blatt. Jedes Blatt hat eine <span class="ui">Bezeichnung</span> (steht unter dem Vorschaubild) und eine <span class="ui">Art</span>. Je nach Art erscheinen unterschiedliche Felder.</p>
+      <div class="box tip"><strong>Neues Blatt noch leer?</strong><p>Solange einem Blatt das Bild oder andere Pflichtangaben fehlen, zeigt die Vorschau einen Hinweis statt einer Karte. Das ist normal.</p></div>
+
+      <h3>9.1 Online-Karte</h3>
+      <figure class="narrow">
+        <img src="assets/anleitung/online-karte.jpg" width="420" height="793" alt="Formular einer Online-Karte mit Kartendienst, Kachel-Adresse, Quellenangabe und Startpunkt">
+        <figcaption>Online-Karte: Kartendienst wählen, Ausschnitt in der Vorschau einstellen und übernehmen.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li><span class="ui">Kartendienst</span> wählen. Adresse und Quellenangabe werden automatisch eingetragen:
+          <ul>
+            <li><strong>OpenStreetMap</strong> – weltweit, Straßenkarte.</li>
+            <li><strong>OpenTopoMap</strong> – weltweit, mit Höhenlinien und Relief.</li>
+            <li><strong>basemap.at</strong> (Karte, grau, Luftbild) – nur Österreich, sehr genau. Außerhalb Österreichs bleibt die Karte leer.</li>
+          </ul></li>
+        <li>In der Vorschau zum gewünschten Ausschnitt zoomen und verschieben, dann <span class="ui">Aktuellen Vorschau-Ausschnitt übernehmen</span>. Damit sind Startpunkt und Start-Zoom gesetzt.</li>
+        <li>Optional <span class="ui">Min. Zoom</span> und <span class="ui">Max. Zoom</span> begrenzen und <span class="ui">Kartenausschnitt begrenzen</span> einschalten, damit niemand „wegscrollt“. Bei eingeschalteter Begrenzung übernimmt der Ausschnitt-Knopf auch die Grenzen.</li>
+      </ol>
+      <div class="box warn"><strong>Nutzungsbedingungen</strong><p>OpenStreetMap und OpenTopoMap sind kostenlos, erwarten aber eine Quellenangabe (wird automatisch angezeigt) und keine Massennutzung. Für eine Schulklasse ist das unproblematisch. OpenStreetMap sperrt Seiten, die per Doppelklick geöffnet wurden – im Unterricht den Atlas daher über einen Webserver bereitstellen.</p></div>
+
+      <h3>9.2 Eigene Karte als Bild</h3>
+      <figure>
+        <img src="assets/anleitung/eigene-bildkarte.jpg" width="1440" height="900" alt="Formular einer eigenen Bildkarte mit hochgeladenem Kartenbild, Breite 1600 und Höhe 1000 Pixel, Meter pro Pixel 250">
+        <figcaption>Eigene Karte: Bild hochladen – Breite und Höhe werden automatisch übernommen.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li>Bei <span class="ui">Art des Kartenblatts</span> „Eigene Karte als Bild“ wählen.</li>
+        <li><span class="ui">Bild hochladen …</span> klicken und das Kartenbild auswählen. <span class="ui">Breite (px)</span> und <span class="ui">Höhe (px)</span> werden eingetragen.</li>
+        <li><span class="ui">Meter pro Pixel</span> eintragen, wenn im Atlas Strecken und Flächen gemessen werden sollen. So berechnest du den Wert: In der Maßstabsleiste der Karte nachsehen, wie viele Pixel z. B. 10 km sind (Bildbearbeitung oder Lineal am Bildschirm in Originalgröße). Beispiel: 10 km = 200 px → 10 000 m ÷ 200 px = <strong>50</strong>.</li>
+        <li><span class="ui">Zusätzliche Zoomstufen</span> (Standard 3) bestimmt, wie weit man hineinzoomen darf.</li>
+        <li>Optional <span class="ui">Planquadrate (Raster) anzeigen</span> mit der gewünschten Zahl an Spalten und Zeilen.</li>
+      </ol>
+      <h4>Georeferenziert – brauche ich das?</h4>
+      <p>Normalerweise nicht. Pins auf eigenen Bildkarten haben <strong>x/y-Positionen in Pixeln</strong> und werden direkt im Bild gesetzt. Wenn deine Karte aber genau in der „Web-Mercator“-Projektion vorliegt (z. B. ein Export aus QGIS oder ein Screenshot aus einer Online-Karte) und du die Koordinaten der Bildränder kennst, kannst du <span class="ui">Georeferenziert</span> einschalten und Süd/West/Nord/Ost eintragen. Dann gelten dieselben Pins (Breite/Länge) wie auf den Online-Karten der Region. Bei anderen Projektionen (viele Atlaskarten) verschieben sich Orte dabei – dann lieber ohne Georeferenz arbeiten.</p>
+
+      <h3>9.3 Bild mit Lupe</h3>
+      <p>Für Detailbilder ohne Zoom, z. B. einen Stadtplanausschnitt: Bild hochladen und die <span class="ui">Lupen-Vergrößerung</span> wählen (Standard 2,5). Auf diesem Blatt gibt es keine Pins und kein Quiz.</p>
+
+      <h3>9.4 Vektorkarte (nur mit vorhandenen Kartendaten)</h3>
+      <p>Für Niederösterreich sind Kartendaten enthalten. Einstellbar sind: <span class="ui">Relief</span> im Hintergrund, <span class="ui">Stumme Karte</span>, <span class="ui">Bezirke farbig füllen</span> (politische Karte) und welche <span class="ui">Ebenen</span> verwendet werden – links anhaken zum Verwenden, rechts „ausgeblendet“ für Ebenen, die man im Atlas erst über den Ebenen-Knopf einblendet. Die Legende entsteht automatisch.</p>
+
+      <h3>9.5 Für alle Kartenblätter</h3>
+      <ul>
+        <li><span class="ui">Vorschaubild</span>: optional ein eigenes Bild für die Leiste unter der Karte.</li>
+        <li><span class="ui">Pins der Region auf diesem Blatt zeigen</span>: ausschalten, z. B. für stumme Karten (siehe <a href="#stumm">Kapitel 12</a>).</li>
+        <li><span class="ui">Legende</span>: mit <span class="ui">+ Legendeneintrag</span> Symbole (Fläche, Linie, Grenze, Stadt, Berg, Straße …) mit Farbe und Beschriftung anlegen, oder „Hinweistext“ für einen Satz wie „Quelle: …“.</li>
+        <li><span class="ui">Duplizieren</span> kopiert ein Blatt, z. B. als Ausgangspunkt für eine Variante.</li>
+      </ul>
+
+      <h2 id="pins">10. Pins: Orte, Texte, Bilder</h2>
+      <figure class="narrow">
+        <img src="assets/anleitung/pin-formular.jpg" width="420" height="793" alt="Pin-Formular mit Knopf Auf der Karte setzen, Koordinatenfeldern, Überschrift, Text, Bild und Bildnachweis">
+        <figcaption>Pin-Formular: Position per Klick setzen, dann Inhalte des Popups eintragen.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li>Zuerst in der <strong>Vorschau</strong> das Kartenblatt anzeigen, auf dem du den Ort setzen willst (bei eigenen Bildkarten: dieses Blatt).</li>
+        <li>Links bei der Region <span class="ui">+ Pin</span> klicken. Der Editor wartet sofort auf einen Klick: <strong>in der Vorschau auf die richtige Stelle klicken</strong>. Später kannst du die Position mit <span class="ui">Auf der Karte setzen</span> jederzeit neu setzen (abbrechen mit <kbd>Esc</kbd> in der Vorschau).</li>
+        <li><span class="ui">Ortsname</span> eintragen – er erscheint beim Darüberfahren, in der Suche und im Quiz („Wo liegt …?“).</li>
+        <li><span class="ui">Kategorie</span> und <span class="ui">Symbol</span> wählen.</li>
+        <li><strong>Inhalt des Popups</strong>: <span class="ui">Überschrift</span>, <span class="ui">Text</span>, <span class="ui">Bild</span> (hochladen) und <span class="ui">Bildnachweis</span>.</li>
+        <li>Optional <strong>Aufgabe</strong>: <span class="ui">Frage</span> und <span class="ui">Lösung</span>. Im Popup erscheint die Frage mit einem Knopf „Lösung anzeigen“.</li>
+        <li>Optional <strong>Verknüpfung</strong>: <span class="ui">Knopf öffnet Kartenblatt</span> – z. B. „Zum Stadtplan“, der auf ein anderes Blatt der Region springt.</li>
+        <li>Optional <strong>Sichtbarkeit</strong>: <span class="ui">Nur auf diesen Kartenblättern zeigen</span>. Nichts angehakt bedeutet: überall, wo die Position passt.</li>
+      </ol>
+      <h3>Zwei Arten von Positionen</h3>
+      <dl>
+        <dt>Breite/Länge (lat/lng)</dt>
+        <dd>Gilt für Online-Karten, Vektorkarten und georeferenzierte Bilder. Ein Pin mit Breite/Länge erscheint auf allen diesen Blättern der Region.</dd>
+        <dt>x/y in Pixeln</dt>
+        <dd>Gilt für eigene Bildkarten ohne Georeferenz (gemessen von links oben). Ein Pin mit x/y erscheint auf diesen Bildkarten.</dd>
+      </dl>
+      <p>Ein Pin kann beides haben: Setze die Position einmal auf der Online-Karte und einmal auf der Bildkarte (Blatt in der Vorschau wechseln, dann <span class="ui">Auf der Karte setzen</span>). Der Editor trägt jeweils die passenden Werte ein.</p>
+      <div class="box tip"><strong>Gute Pin-Texte</strong><p>3–5 kurze Sätze, ein konkretes Detail, eine Frage, die zum Nachdenken anregt. Die Popup-Höhe passt sich an, lange Texte werden scrollbar.</p></div>
+
+      <h2 id="quiz">11. Quiz einrichten</h2>
+      <p>Das Quiz „Orte finden“ nennt einen Ortsnamen; die Schülerinnen und Schüler klicken auf die Karte und sehen, wie weit sie entfernt waren. Einstellungen gibt es auf drei Ebenen – die genauere gewinnt:</p>
+      <ol class="steps">
+        <li><strong>Allgemein</strong>: Standard für den ganzen Atlas (Fragen pro Runde, Toleranz in km, Fragetext).</li>
+        <li><strong>Kartenblatt</strong> (Abschnitt „Quiz“): <span class="ui">Pins als Quiz-Orte verwenden</span>, bei Vektorkarten zusätzlich Kartenobjekte (z. B. „Städte“ ab Bezirkshauptort), eigene Anzahl, Toleranz und Fragetext.</li>
+        <li><strong>Pin</strong>: <span class="ui">Diesen Ort im Quiz abfragen</span> (ausschalten, um ihn auszunehmen) und <span class="ui">Eigene Quizfrage</span>, z. B. „Wo liegt der höchste Berg, der {name}?“.</li>
+      </ol>
+      <p>Die <strong>Toleranz</strong> legt fest, ab wann ein Klick als richtig zählt. Für ein Bundesland passen 5–10 km, für einen Kontinent eher 100–200 km. Bei eigenen Bildkarten ohne Georeferenz gilt eine Toleranz in Pixeln (Standard: 4 % der Bildgröße).</p>
+
+      <h2 id="stumm">12. Stumme Karte und Beschriftungsübung</h2>
+      <p>In der Beschriftungsübung ziehen die Schülerinnen und Schüler Namen auf die richtige Stelle der Karte (oder tippen erst den Namen und dann die Stelle an). Sie sehen den Punktestand, nach zwei Fehlversuchen einen Tipp mit dem Planquadrat und können sich die Lösung anzeigen lassen. Das Übungsfenster ist verschiebbar; die Karte weicht ihm aus.</p>
+
+      <h3>Variante A: Stumme Karte mit eigenem Kartenbild (jedes Land)</h3>
+      <figure>
+        <img src="assets/anleitung/uebung-eigenes-bild.jpg" width="1440" height="900" alt="Editor mit einer eigenen stummen Inselkarte in der Vorschau und geöffneter Beschriftungsübung mit drei Namen">
+        <figcaption>Eigene stumme Karte: Die Pins sind unsichtbar, ihre Namen werden in der Übung abgefragt.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li>Ein <strong>unbeschriftetes Kartenbild</strong> vorbereiten (nur Umrisse, Flüsse, Gebirge – keine Namen).</li>
+        <li>Neues Kartenblatt „Eigene Karte als Bild“ anlegen, z. B. mit der Bezeichnung „Stumme Karte“, und das Bild hochladen (<a href="#blaetter">Kapitel 9.2</a>).</li>
+        <li>Für jeden Namen, der eingetragen werden soll, einen <strong>Pin</strong> anlegen und auf diesem Blatt an die richtige Stelle setzen (<a href="#pins">Kapitel 10</a>). Ein Popup-Text ist dafür nicht nötig.</li>
+        <li>Im Kartenblatt <span class="ui">Beschriftungsübung mit den Pins dieser Region</span> einschalten und der Übung einen Namen geben.</li>
+        <li><span class="ui">Pins der Region auf diesem Blatt zeigen</span> <strong>ausschalten</strong>. Die Pins sind dann unsichtbar (sonst würden sie die Lösung verraten), zählen aber weiter für Übung und Quiz.</li>
+        <li>In der Vorschau mit dem Knopf <span class="ui">Beschriften</span> (Etikett-Symbol in der Werkzeugleiste) die Übung testen.</li>
+      </ol>
+      <div class="box tip"><strong>Mehrere Übungen</strong><p>Pro Bildkarte gibt es eine Übung mit allen Pins dieser Karte. Für getrennte Übungen (z. B. „Hauptstädte“ und „Flüsse“) legst du mehrere stumme Kartenblätter an und schränkst die Pins mit <span class="ui">Nur auf diesen Kartenblättern zeigen</span> auf das jeweilige Blatt ein.</p></div>
+
+      <h3>Variante B: Vektorkarte (Niederösterreich)</h3>
+      <figure>
+        <img src="assets/anleitung/stumme-karte.jpg" width="1440" height="860" alt="Kartenblatt Stumme Karte mit fünf Übungen: Städte, Flüsse, Berge, Landschaften, Bezirke; rechts die laufende Übung">
+        <figcaption>Vektorkarte: Übungen aus Städten, Flüssen, Bergen, Landschaften und Bezirken.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li>Im Kartenblatt <span class="ui">Stumme Karte – ohne Beschriftungen</span> anhaken.</li>
+        <li><span class="ui">Beschriftungsübung anbieten</span> einschalten und mit <span class="ui">+ Übung</span> Übungen anlegen: Name, Quelle (Städte, Flüsse, Berge, Landschaften, Bezirke oder „Pins dieser Region“) und bei Städten die Auswahl (alle / ab Bezirkshauptort / nur Landeshauptstadt).</li>
+        <li>Optional eine eigene <span class="ui">Toleranz beim Ablegen</span>. Standard: Städte und Berge 6 km, Flüsse 4 km, Landschaften 22 km, Bezirke = innerhalb der Fläche.</li>
+      </ol>
+
+      <h2 id="export">13. Prüfen und exportieren</h2>
+      <figure class="narrow">
+        <img src="assets/anleitung/export.jpg" width="420" height="793" alt="Seite Prüfen und Exportieren mit Prüfergebnis und Knöpfen für Komplettpaket, Änderungspaket und atlas-config.js">
+        <figcaption>Prüfen &amp; Exportieren: erst die Hinweise abarbeiten, dann das passende Paket herunterladen.</figcaption>
+      </figure>
+      <p>Oben listet der Editor fehlende Angaben auf, z. B. Pins ohne Position, Kartenblätter ohne Bild oder doppelte Kennungen. Danach wählst du den Export:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Export</th><th>Inhalt</th><th>Wann</th></tr></thead>
+        <tbody>
+          <tr><td><span class="ui">Komplettpaket (ZIP)</span></td><td>Der ganze Atlas mit deinen Inhalten und Bildern, fertig zum Hochladen.</td><td>Erste Veröffentlichung, neues Projekt. Braucht Weg A oder B (Webserver).</td></tr>
+          <tr><td><span class="ui">Änderungspaket (ZIP)</span></td><td>Nur <code>config/atlas-config.js</code> und deine hochgeladenen Bilder.</td><td>Ein bestehender Atlas soll aktualisiert werden: Inhalt über den Atlas-Ordner kopieren, Dateien ersetzen. Funktioniert auf allen Wegen.</td></tr>
+          <tr><td><span class="ui">Nur atlas-config.js</span></td><td>Nur die Konfiguration (Texte, Einstellungen, Positionen).</td><td>Als <strong>Sicherung</strong> oder zum Weitergeben. Bilder sind nicht enthalten.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Nach dem Entpacken kannst du das Ergebnis sofort testen: <code>index.html</code> im entpackten Ordner öffnen (oder wieder per lokalem Webserver).</p>
+
+      <h2 id="veroeffentlichen">14. Veröffentlichen</h2>
+      <h3>Auf einem Webspace</h3>
+      <ol class="steps">
+        <li>Komplettpaket entpacken.</li>
+        <li>Den Ordner <code>interaktiver-atlas</code> per FTP-Programm oder Dateimanager des Hosting-Anbieters hochladen. Den Unterordner <code>tools</code> brauchst du online nicht.</li>
+        <li>Aufrufen: <code>https://deine-schule.at/interaktiver-atlas/</code></li>
+        <li>Optional <code>editor.html</code>, <code>js/editor.js</code> und <code>css/editor.css</code> löschen, wenn der Editor online nicht erreichbar sein soll. Der Atlas funktioniert ohne sie.</li>
+      </ol>
+      <h3>In Moodle</h3>
+      <ul>
+        <li>Aktivität <span class="ui">Datei</span>: das Komplettpaket (ZIP) hochladen, in Moodle entpacken und <code>index.html</code> als Hauptdatei festlegen. Als Anzeige „In neuem Fenster“ oder „Einbetten“ wählen.</li>
+        <li>Oder den Atlas auf einem Webspace bereitstellen und in Moodle per iframe einbetten (siehe unten).</li>
+      </ul>
+      <h3>Einbetten (H5P, Moodle-Textseite, Schulwebsite)</h3>
+      <p>Mit <code>?embed=1</code> werden Kopfzeile und Regionsliste ausgeblendet. Nach dem <code>#</code> stehen Region und Kartenblatt:</p>
+      <pre><code>&lt;iframe src="https://deine-schule.at/interaktiver-atlas/index.html?embed=1#noe/stumm"
+        width="100%" height="650" style="border:0" allowfullscreen&gt;&lt;/iframe&gt;</code></pre>
+      <p>Direktlinks funktionieren auch ohne iframe, z. B. <code>…/index.html#italien/stumme-karte</code>. Die Kennungen siehst du im Editor bei Region und Kartenblatt.</p>
+
+      <h2 id="pflege">15. Später ändern, im Team arbeiten</h2>
+      <ul>
+        <li><strong>Weiterarbeiten</strong>: Editor auf demselben Weg im selben Browser öffnen – der Entwurf ist noch da („Entwurf vom … geladen“).</li>
+        <li><strong>Sichern</strong>: Der Entwurf liegt nur im Browser. Wenn Browserdaten gelöscht werden oder du im privaten Fenster arbeitest, ist er weg. Exportiere daher regelmäßig <span class="ui">Nur atlas-config.js</span> (und bei neuen Bildern das Änderungspaket).</li>
+        <li><strong>Veröffentlichten Stand bearbeiten</strong>: Den aktuellen Atlas-Ordner (mit seiner <code>config/atlas-config.js</code>) als Arbeitsordner verwenden; der Editor lädt diese Konfiguration, wenn kein Entwurf existiert. Alternativ <span class="ui">Konfiguration importieren …</span>.</li>
+        <li><strong>Im Team</strong>: Eine Person gibt ihre <code>atlas-config.js</code> (bzw. das Änderungspaket) weiter, die andere entpackt die Bilder in den Atlas-Ordner und importiert die Konfiguration. Gleichzeitig am selben Entwurf arbeiten geht nicht – vereinbart, wer gerade bearbeitet.</li>
+      </ul>
+
+      <h2 id="rechte">16. Rechte und Datenschutz</h2>
+      <div class="box warn"><strong>Kein Rechtsrat</strong><p>Die folgenden Punkte sind Hinweise für die Praxis. Im Zweifel bei der Schulleitung, der Bildungsdirektion oder dem Rechteinhaber nachfragen.</p></div>
+      <ul>
+        <li><strong>Karten</strong>: Karten aus Schulbüchern oder Verlagsatlanten nicht ohne Erlaubnis einscannen und veröffentlichen. Unproblematisch sind eigene Karten, Karten unter freier Lizenz (mit Quellenangabe) und die eingebauten Online-Karten.</li>
+        <li><strong>Fotos</strong>: nur eigene Fotos oder Fotos mit passender Lizenz. Den Bildnachweis im Feld <span class="ui">Bildnachweis</span> angeben (z. B. „Foto: Name, CC BY-SA 4.0“). Bei Personen auf Fotos die Einwilligung beachten.</li>
+        <li><strong>Quellenangaben der Karten</strong> (basemap.at, OpenStreetMap, Statistik Austria …) stehen automatisch unten rechts in der Karte und in der Legende. Nicht entfernen.</li>
+        <li><strong>Datenschutz</strong>: Der Atlas sammelt keine Daten, setzt keine Cookies und hat kein Benutzerkonto. Zeichnungen und Editor-Entwürfe bleiben im jeweiligen Browser. Beim Anzeigen von <strong>Online-Karten</strong> lädt der Browser Kacheln vom Kartendienst; dabei wird die IP-Adresse übertragen. Das gehört in die Datenschutzerklärung der Website. Ohne Online-Blätter ist der Atlas vollständig in sich geschlossen.</li>
+      </ul>
+
+      <h2 id="probleme">17. Häufige Probleme</h2>
+      <dl>
+        <dt>„Access blocked“ statt Karte</dt>
+        <dd>OpenStreetMap sperrt Seiten, die per Doppelklick geöffnet wurden. Atlas und Editor über einen Webserver öffnen (<a href="#starten">Kapitel 4</a>).</dd>
+        <dt>Die Online-Karte ist außerhalb Österreichs leer</dt>
+        <dd>basemap.at liefert nur Österreich. Für andere Länder OpenStreetMap oder OpenTopoMap wählen.</dd>
+        <dt>„Das Komplettpaket braucht Zugriff auf die Atlas-Dateien“</dt>
+        <dd>Der Editor wurde per Doppelklick geöffnet. Entweder über einen lokalen Webserver öffnen oder das Änderungspaket verwenden.</dd>
+        <dt>Mein Entwurf ist weg</dt>
+        <dd>Prüfe, ob du den Editor unter derselben Adresse und im selben Browser geöffnet hast (auch dieselbe Portnummer, z. B. 8000). Private Fenster speichern nichts dauerhaft. Wenn vorhanden: gesicherte <code>atlas-config.js</code> importieren.</dd>
+        <dt>„Atlas öffnen“ zeigt meine Änderungen nicht</dt>
+        <dd>Richtig so: Der Knopf zeigt den veröffentlichten Stand. Deine Änderungen siehst du in der Vorschau; in den Atlas kommen sie erst mit dem Export.</dd>
+        <dt>Ein Bild fehlt nach dem Export</dt>
+        <dd>Hochgeladene Bilder liegen nur im Browser, in dem du sie hochgeladen hast. „Prüfen &amp; Exportieren“ warnt, wenn ein Bild dort fehlt – dann neu hochladen. Achte auf eindeutige Dateinamen.</dd>
+        <dt>Der Pin landet auf der falschen Karte</dt>
+        <dd>Vor dem Setzen das richtige Kartenblatt in der Vorschau anzeigen. Eigene Bildkarten brauchen x/y, Online-Karten Breite/Länge (<a href="#pins">Kapitel 10</a>).</dd>
+        <dt>Ich möchte eine Vektorkarte für ein anderes Bundesland</dt>
+        <dd>Die Kartendaten müssen einmalig mit dem Skript im Ordner <code>tools</code> erzeugt werden (Python, technische Kenntnisse nötig). Bis dahin: Online-Karte plus eigene stumme Bildkarte verwenden.</dd>
+      </dl>
+
+      <h2 id="checkliste">18. Checkliste vor dem Veröffentlichen</h2>
+      <ul class="check">
+        <li>„Prüfen &amp; Exportieren“ zeigt keine Hinweise mehr.</li>
+        <li>Jede Region hat sinnvolle Kartenblätter mit Vorschaubildern.</li>
+        <li>Alle Pins haben Position, Kategorie, Überschrift und Text; Bilder haben einen Bildnachweis.</li>
+        <li>Aufgaben haben Lösungen; das Quiz wurde in der Vorschau einmal durchgespielt.</li>
+        <li>Stumme Karten zeigen keine Pins und keine Namen; die Beschriftungsübung wurde getestet.</li>
+        <li>Rechte an Karten und Fotos sind geklärt; Online-Karten sind in der Datenschutzerklärung erwähnt.</li>
+        <li>Komplettpaket exportiert, entpackt und <code>index.html</code> lokal getestet.</li>
+        <li>Hochgeladen, Adresse im Browser und auf einem Tablet/Smartphone geprüft.</li>
+        <li>Sicherung: <code>atlas-config.js</code> an einem sicheren Ort abgelegt.</li>
+      </ul>
+    </main>
+  </div>
+</body>
+</html>

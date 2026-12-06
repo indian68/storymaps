@@ -10,6 +10,7 @@ Die Funktionen orientieren sich am „Interaktiven Atlas“ von schulbuch.freyta
 atlas/
 ├── index.html              Atlas (im Browser öffnen)
 ├── editor.html             Editor: Inhalte bearbeiten, Bilder hochladen, exportieren
+├── anleitung.html          Anleitung für den Editor (mit Screenshots)
 ├── config/atlas-config.js  ALLE Inhalte: Regionen, Kartenblätter, Pins, Aufgaben, Quiz
 ├── data/noe.js             Kartendaten Niederösterreich (Grenzen, Bezirke, Flüsse, Orte, Berge)
 ├── js/atlas.js, editor.js  Programmlogik (muss für neue Inhalte nicht geändert werden)
@@ -41,6 +42,8 @@ atlas/
 | Einbettung & Direktlinks | `index.html?embed=1#noe/stumm` |
 
 ## Der Editor (`editor.html`)
+
+**Ausführliche Schritt-für-Schritt-Anleitung:** [`anleitung.html`](anleitung.html) (im Browser öffnen; auch im Editor oben verlinkt).
 
 Links die Inhalte (Allgemein, Kategorien, Regionen mit Kartenblättern und Pins), in der Mitte das Formular, rechts die **Live-Vorschau** des echten Atlas.
 

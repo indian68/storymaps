@@ -140,7 +140,9 @@
     if (!sh || sh.type === "picture") return false;
     if (p.sheets && p.sheets.length && !p.sheets.includes(sh.id)) return false;
     const pixel = sh.type === "image" && !sh.bounds;
-    return pixel ? typeof p.x === "number" : typeof p.lat === "number" || !(typeof p.x === "number");
+    const hasGeo = typeof p.lat === "number", hasPx = typeof p.x === "number";
+    if (!hasGeo && !hasPx) return true; // noch ohne Position: auf dem angezeigten Blatt setzen
+    return pixel ? hasPx : hasGeo;
   }
   function syncPreview() {
     if (!frameReady || sel.r === undefined || !region()) return;
@@ -334,10 +336,14 @@
   }
 
   // ---- Regionen
+  // Neue Regionen starten mit einer weltweiten Online-Karte (basemap.at zeigt nur Österreich)
+  function newRegion(taken) {
+    const p = TILE_PRESETS.osm;
+    return { id: uniqueId("region", taken), name: "Neue Region", description: "", pins: [],
+      sheets: [{ id: "karte", label: "Karte (online)", type: "tiles", url: p.url, attribution: p.attribution, center: [48.5, 12], zoom: 4, minZoom: 2, maxZoom: 18 }] };
+  }
   function addRegion() {
-    const id = uniqueId("region", cfg.regions.map((r) => r.id));
-    const p = TILE_PRESETS.basemap;
-    cfg.regions.push({ id, name: "Neue Region", description: "", sheets: [{ id: "karte", label: "Karte", type: "tiles", url: p.url, attribution: p.attribution, center: [47.7, 13.3], zoom: 7, minZoom: 5, maxZoom: 18 }], pins: [] });
+    cfg.regions.push(newRegion(cfg.regions.map((r) => r.id)));
     touch();
     select({ t: "region", r: cfg.regions.length - 1 });
   }
@@ -368,7 +374,7 @@
   }
   const TYPE_KEYS = {
     vector: ["data", "layers", "hiddenLayers", "background", "districtFill", "blank", "exercise", "extraZoomLevels"],
-    image: ["src", "width", "height", "metersPerPixel", "extraZoomLevels", "bounds", "quizTolerance", "attribution"],
+    image: ["src", "width", "height", "metersPerPixel", "extraZoomLevels", "bounds", "quizTolerance", "attribution", "exercise"],
     tiles: ["url", "attribution", "subdomains", "center", "zoom", "minZoom", "maxZoom", "bounds", "fallbackUrl", "fallbackAttribution"],
     picture: ["src", "magnifier"]
   };
@@ -482,6 +488,16 @@
       "Dann gelten für Pins lat/lng statt x/y, und Online-Pins der Region passen auf dieses Blatt."));
     if (s.bounds) boundsFields(f, s, "Bildränder (Süd, West, Nord, Ost)");
     else f.append(fText("Quiz-Toleranz (px, optional)", s, "quizTolerance", { num: true, min: 1 }));
+
+    f.append(h("h3", { text: "Stumme Karte: Beschriftungsübung" }));
+    f.append(h("p", { class: "lead", text: "Für ein unbeschriftetes Kartenbild: Die Namen der Pins werden an die richtige Stelle gezogen. Tipp: Unten „Pins der Region auf diesem Blatt zeigen“ ausschalten – die Pins bleiben dann unsichtbar, zählen aber für Übung und Quiz." }));
+    f.append(fCheck("Beschriftungsübung mit den Pins dieser Region", () => !!s.exercise, (v) => { if (v) s.exercise = { sets: [{ label: "Orte", source: "pins" }] }; else delete s.exercise; renderForm(); }));
+    if (s.exercise) {
+      const set = s.exercise.sets[0];
+      const lab = h("input", { type: "text", value: set.label || "" });
+      lab.addEventListener("input", () => { set.label = lab.value; touch(); });
+      f.append(field("Name der Übung", lab));
+    }
   }
   function boundsFields(f, s, label) {
     const b = s.bounds;
@@ -669,7 +685,9 @@
     });
     return Array.from(set);
   }
-  const CORE = ["index.html", "editor.html", "README.md", "css/atlas.css", "css/editor.css", "js/atlas.js", "js/editor.js",
+  const CORE = ["index.html", "editor.html", "anleitung.html", "README.md",
+    "assets/anleitung/editor-ueberblick.jpg", "assets/anleitung/pin-formular.jpg", "assets/anleitung/online-karte.jpg", "assets/anleitung/eigene-bildkarte.jpg",
+    "assets/anleitung/stumme-karte.jpg", "assets/anleitung/uebung-eigenes-bild.jpg", "assets/anleitung/export.jpg", "css/atlas.css", "css/editor.css", "js/atlas.js", "js/editor.js",
     "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "vendor/leaflet/LICENSE", "vendor/leaflet/images/layers.png", "vendor/leaflet/images/layers-2x.png",
     "vendor/leaflet/images/marker-icon.png", "vendor/leaflet/images/marker-icon-2x.png", "vendor/leaflet/images/marker-shadow.png",
     "vendor/jszip/jszip.min.js", "vendor/jszip/LICENSE.markdown"];
@@ -739,6 +757,16 @@
         };
         inp.click();
       } }),
+      armed(h("button", { class: "ebtn ghost", type: "button", text: "Neues leeres Projekt" }), "Neues leeres Projekt", "Wirklich? Aktueller Entwurf wird ersetzt", async () => {
+        await idbClear();
+        Object.values(objUrls).forEach((u) => URL.revokeObjectURL(u)); objUrls = {}; files = {};
+        cfg = { title: "Interaktiver Atlas", subtitle: "", theme: { accent: "#1f5f99" }, pinsVisibleByDefault: true,
+          categories: { natur: { label: "Natur", color: "#2e8540" }, kultur: { label: "Sehenswürdigkeit", color: "#c0272d" }, wirtschaft: { label: "Wirtschaft", color: "#1f6fb2" } },
+          icons: clone(DEFAULT_ICONS), quiz: { count: 8, prompt: "Wo liegt {name}? Klicke auf die Karte.", toleranceKm: 8 },
+          regions: [newRegion([])] };
+        touch(true); select({ t: "region", r: 0 });
+        $("#ed-status").textContent = "Neues Projekt begonnen.";
+      }),
       armed(h("button", { class: "ebtn danger", type: "button", text: "Entwurf verwerfen" }), "Entwurf verwerfen", "Wirklich alles zurücksetzen?", async () => {
         ls.del(DRAFT_KEY); await idbClear();
         Object.values(objUrls).forEach((u) => URL.revokeObjectURL(u)); objUrls = {}; files = {};
@@ -746,7 +774,7 @@
         $("#ed-status").textContent = "Entwurf verworfen – veröffentlichte Konfiguration geladen.";
       })
     ]));
-    f.append(h("p", { class: "lead", text: "Importieren: eine atlas-config.js (oder .json) laden, z. B. von einem Kollegen. „Verwerfen“ lädt wieder die Konfiguration aus dem Atlas-Ordner." }));
+    f.append(h("p", { class: "lead", text: "Importieren: eine atlas-config.js (oder .json) laden, z. B. von einem Kollegen. „Neues leeres Projekt“ beginnt mit einer einzigen Region und einer Weltkarte. „Verwerfen“ lädt wieder die Konfiguration aus dem Atlas-Ordner." }));
   }
 
   function parseConfig(text) {

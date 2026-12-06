@@ -58,7 +58,7 @@
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   function isPixel() { return !!S.sheet && S.sheet.type === "image" && !S.sheet.bounds; }
-  function isMap() { return !!S.sheet && ["image", "tiles", "vector"].indexOf(S.sheet.type) >= 0; }
+  function isMap() { return !!S.sheet && ["image", "tiles", "vector"].indexOf(S.sheet.type) >= 0 && !sheetMissing(S.sheet); }
   function dataset() { return S.sheet && S.sheet.type === "vector" ? DATA[S.sheet.data] : null; }
 
   // Bildkoordinaten (x/y von links oben) <-> Leaflet (CRS.Simple: y nach oben)
@@ -129,6 +129,7 @@
     if (sh.src) return asset(sh.src);
     var ds = sh.type === "vector" && DATA[sh.data];
     if (ds && ds.background) return asset(ds.background.src);
+    if (sh.type === "tiles") return "assets/maps/thumb-online-karte.svg";
     return "";
   }
 
@@ -139,7 +140,7 @@
       list.appendChild(el("button", {
         class: "sheet", role: "tab", "data-sheet": sh.id, "aria-selected": "false",
         onclick: function () { location.hash = hashFor(S.region.id, sh.id); }
-      }, [el("img", { src: sheetThumb(sh), alt: "", loading: "lazy" }), el("span", { text: sh.label })]));
+      }, [sheetThumb(sh) ? el("img", { src: sheetThumb(sh), alt: "", loading: "lazy" }) : el("i", { class: "thumb-empty" }), el("span", { text: sh.label })]));
     });
   }
 
@@ -170,13 +171,24 @@
     $("#search").value = ""; $("#search-results").hidden = true;
     $("#layer-menu").hidden = true; $("#pin-menu").hidden = true;
 
-    var mapEl = $("#map"), pic = $("#picture");
-    if (sheet.type === "picture") {
+    var mapEl = $("#map"), pic = $("#picture"), empty = $("#sheet-empty");
+    // Reste eines fehlgeschlagenen Aufbaus entfernen, damit Leaflet neu starten kann
+    if (mapEl._leaflet_id) { delete mapEl._leaflet_id; mapEl.innerHTML = ""; mapEl.className = "map"; }
+    var missing = sheetMissing(sheet);
+    empty.hidden = !missing;
+    if (missing) {
+      mapEl.hidden = true; pic.hidden = true;
+      $("#sheet-empty-text").textContent = missing;
+    } else if (sheet.type === "picture") {
       mapEl.hidden = true; pic.hidden = false;
       setupPicture(sheet);
     } else {
       pic.hidden = true; mapEl.hidden = false;
-      setupMap(sheet);
+      try { setupMap(sheet); } catch (err) {
+        if (S.map) { try { S.map.remove(); } catch (e2) { /* egal */ } S.map = null; }
+        mapEl.hidden = true; empty.hidden = false;
+        $("#sheet-empty-text").textContent = "Dieses Kartenblatt konnte nicht angezeigt werden: " + err.message;
+      }
     }
     updateToolbar();
     buildLegend();
@@ -191,6 +203,16 @@
     var o = { paddingTopLeft: [8, topPad()], paddingBottomRight: [8, 8] };
     Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
     return o;
+  }
+
+  // Liefert einen Hinweis, wenn dem Kartenblatt noch etwas Wesentliches fehlt (z. B. frisch im Editor angelegt)
+  function sheetMissing(sh) {
+    if (sh.type === "image" && !sh.src) return "Für dieses Kartenblatt ist noch kein Kartenbild hinterlegt.";
+    if (sh.type === "image" && !sh.bounds && !(sh.width > 0 && sh.height > 0)) return "Für dieses Kartenbild fehlen Breite und Höhe.";
+    if (sh.type === "picture" && !sh.src) return "Für dieses Blatt ist noch kein Bild hinterlegt.";
+    if (sh.type === "tiles" && (!sh.url || !sh.center)) return "Für diese Online-Karte fehlen Kachel-Adresse oder Startpunkt.";
+    if (sh.type === "vector" && !DATA[sh.data]) return "Die Kartendaten „" + sh.data + "“ sind nicht eingebunden.";
+    return "";
   }
 
   function setupMap(sheet) {
@@ -483,12 +505,14 @@
     });
   }
 
-  function pinsForSheet() {
+  // includeHidden: auch Pins, die auf diesem Blatt nicht angezeigt werden (pins: false),
+  // z. B. als unsichtbare Ziele für Quiz und Beschriftungsübung auf einer stummen Karte
+  function pinsForSheet(includeHidden) {
     if (!S.sheet || !isMap()) return [];
     var pix = isPixel();
     return (S.region.pins || []).filter(function (p) {
       if (p.sheets && p.sheets.length && p.sheets.indexOf(S.sheet.id) < 0) return false;
-      if (S.sheet.pins === false) return false;
+      if (S.sheet.pins === false && !includeHidden) return false;
       return pix ? (typeof p.x === "number" && typeof p.y === "number") : (typeof p.lat === "number" && typeof p.lng === "number");
     });
   }
@@ -1027,7 +1051,7 @@
   function quizItems() {
     var qs = quizSettings(), items = [];
     if (qs.pins !== false) {
-      pinsForSheet().forEach(function (p) {
+      pinsForSheet(true).forEach(function (p) {
         if (p.quiz !== false) items.push({ name: p.name, ll: pinLatLng(p), pin: p, q: p.quizQuestion });
       });
     }
@@ -1137,7 +1161,7 @@
   function exTargets(set) {
     var out = [];
     if (set.source === "pins") {
-      pinsForSheet().forEach(function (p) { out.push({ name: p.name, kind: "pins", type: "point", ll: pinLatLng(p) }); });
+      pinsForSheet(true).forEach(function (p) { out.push({ name: p.name, kind: "pins", type: "point", ll: pinLatLng(p) }); });
       return out;
     }
     if (!S.vec) return out;
