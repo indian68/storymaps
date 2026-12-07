@@ -1,0 +1,64 @@
+{
+  "key": "salzburg",
+  "name": "Salzburg",
+  "state_iso": "5",
+  "margin": [0.16, 0.09],
+  "hypso": [[380, [169, 207, 143]], [600, [196, 222, 160]], [800, [227, 231, 173]], [1100, [238, 220, 162]],
+            [1500, [224, 192, 138]], [1900, [203, 163, 120]], [2300, [180, 144, 116]], [2700, [196, 187, 179]],
+            [3100, [228, 226, 224]], [3700, [255, 255, 255]]],
+  "relief_exaggeration": 1.4,
+  "label_at_anchor": true,
+  "vary_colors": true,
+  "river_labels": {"Salzach": [47.285, 12.55]},
+  "seats": {
+    "Salzburg": ["Salzburg", 3],
+    "Hallein": ["Hallein", 2], "Sankt Johann im Pongau": ["St. Johann im Pongau", 2],
+    "Tamsweg": ["Tamsweg", 2], "Zell am See": ["Zell am See", 2],
+    "Bischofshofen": ["Bischofshofen", 1], "Saalfelden am Steinernen Meer": ["Saalfelden", 1],
+    "Seekirchen am Wallersee": ["Seekirchen", 1], "Neumarkt am Wallersee": ["Neumarkt", 1],
+    "Oberndorf bei Salzburg": ["Oberndorf", 1], "Golling an der Salzach": ["Golling", 1],
+    "Werfen": ["Werfen", 1], "Radstadt": ["Radstadt", 1], "Bad Gastein": ["Bad Gastein", 1],
+    "Mittersill": ["Mittersill", 1], "Kaprun": ["Kaprun", 1], "Krimml": ["Krimml", 1],
+    "Lofer": ["Lofer", 1], "Abtenau": ["Abtenau", 1], "Mauterndorf": ["Mauterndorf", 1]
+  },
+  "extra_places": [],
+  "bezirk_names": {"Salzburg(Stadt)": "Salzburg", "Sankt Johann im Pongau": "St. Johann im Pongau"},
+  "peaks": [
+    ["Großglockner", 47.0742, 12.6947, 3798], ["Großvenediger", 47.1092, 12.3464, 3657],
+    ["Ankogel", 47.0500, 13.2470, 3252], ["Kitzsteinhorn", 47.1878, 12.6875, 3203],
+    ["Hoher Sonnblick", 47.0544, 12.9572, 3106], ["Hoher Dachstein", 47.4753, 13.6064, 2995],
+    ["Hochkönig", 47.4203, 13.0628, 2941], ["Preber", 47.2072, 13.8689, 2740],
+    ["Hoher Göll", 47.5947, 13.0653, 2522], ["Schmittenhöhe", 47.3300, 12.7378, 1965],
+    ["Schafberg", 47.7764, 13.4339, 1783], ["Gaisberg", 47.8039, 13.1103, 1287]
+  ],
+  "peak_tolerance": 140,
+  "peak_radius": 10,
+  "lake_search_radius": 30,
+  "rivers": [
+    ["Salzach", 47.800, 13.045, 30, 3],
+    ["Saalach", 47.585, 12.693, 40, 2, 10],
+    ["Lammer", 47.592, 13.190, 40, 2, 12],
+    ["Gasteiner Ache", 47.170, 13.102, 30],
+    ["Enns", 47.383, 13.459, 30, 3],
+    ["Mur", 47.128, 13.810, 30, 3]
+  ],
+  "big_rivers": {},
+  "ne_lakes": {"Attersee": "Attersee", "Traunsee": "Traunsee", "CHIEMSEE": "Chiemsee"},
+  "dem_lakes": [
+    ["Zeller See", 47.312, 12.805, 750], ["Wallersee", 47.915, 13.170, 506],
+    ["Obertrumer See", 47.960, 13.075, 503], ["Mattsee", 47.972, 13.112, 503],
+    ["Fuschlsee", 47.800, 13.275, 663, 3], ["Wolfgangsee", 47.745, 13.420, 538, 4],
+    ["Mondsee", 47.820, 13.370, 481]
+  ],
+  "regions": [
+    ["Flachgau", 47.90, 13.15], ["Tennengau", 47.62, 13.22], ["Pongau", 47.33, 13.30],
+    ["Pinzgau", 47.32, 12.55], ["Lungau", 47.13, 13.72], ["Hohe Tauern", 47.08, 12.80],
+    ["Salzkammergut", 47.77, 13.38]
+  ],
+  "context_labels": [
+    ["DEUTSCHLAND", 47.83, 12.75, "out"], ["ITALIEN", 46.92, 12.15, "out"],
+    ["OBERÖSTERREICH", 47.95, 13.62, "4"], ["STEIERMARK", 47.40, 13.95, "6"],
+    ["KÄRNTEN", 46.93, 13.45, "2"], ["TIROL", 47.42, 12.25, "7"]
+  ],
+  "neighbor_states": ["4", "6", "2", "7"]
+}

@@ -633,7 +633,12 @@
     items.forEach(function (it) {
       if (it.type === "note") { body.appendChild(el("p", { class: "note", text: it.label })); return; }
       if (it.type === "gradient") {
-        body.appendChild(el("div", { class: "legend-gradient" }, [el("span", { text: it.label }), el("div", { class: "bar" }), el("div", { class: "ticks", html: "<span>140 m</span><span>600</span><span>1300</span><span>2000 m</span>" })]));
+        var hy = (S.vec && S.vec.ds.hypso) || [[140, "#a9cf8f"], [600, "#efdca0"], [1300, "#c99a6c"], [2100, "#f4f2ef"]];
+        var lo = hy[0][0], hi = hy[hy.length - 1][0];
+        var grad = "linear-gradient(90deg, " + hy.map(function (s) { return s[1] + " " + Math.round((s[0] - lo) / (hi - lo) * 100) + "%"; }).join(", ") + ")";
+        var ticks = [lo, lo + (hi - lo) / 3, lo + 2 * (hi - lo) / 3, hi].map(function (v, i) { var r = Math.round(v / 100) * 100; return "<span>" + (i === 0 ? lo : r).toLocaleString("de-AT") + (i === 0 || i === 3 ? " m" : "") + "</span>"; }).join("");
+        var bar = el("div", { class: "bar" }); bar.style.background = grad;
+        body.appendChild(el("div", { class: "legend-gradient" }, [el("span", { text: it.label }), bar, el("div", { class: "ticks", html: ticks })]));
         return;
       }
       var sym = legendSymbol(it);
@@ -1198,15 +1203,18 @@
       });
       return best <= tol;
     }
-    // Fläche: Punkt innerhalb (gerade/ungerade über alle Ringe) oder knapp daneben
-    var inside = false;
+    // Fläche: Punkt innerhalb (gerade/ungerade über alle Ringe) oder knapp daneben (z. B. kleine Seen)
+    var inside = false, near = Infinity;
     geomRings(t.g).forEach(function (ring) {
       for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
         if ((yi > ll.lat) !== (yj > ll.lat) && ll.lng < (xj - xi) * (ll.lat - yi) / (yj - yi) + xi) inside = !inside;
+        var A = projM([yj, xj], k), B = projM([yi, xi], k), dx = B[0] - A[0], dy = B[1] - A[1], len = dx * dx + dy * dy || 1;
+        var u = Math.max(0, Math.min(1, ((P[0] - A[0]) * dx + (P[1] - A[1]) * dy) / len));
+        near = Math.min(near, Math.hypot(A[0] + u * dx - P[0], A[1] + u * dy - P[1]));
       }
     });
-    return inside;
+    return inside || near <= tol;
   }
 
   function exSets() {

@@ -12,7 +12,7 @@ atlas/
 ├── editor.html             Editor: Inhalte bearbeiten, Bilder hochladen, exportieren
 ├── anleitung.html          Anleitung für den Editor (mit Screenshots)
 ├── config/atlas-config.js  ALLE Inhalte: Regionen, Kartenblätter, Pins, Aufgaben, Quiz
-├── data/noe.js             Kartendaten Niederösterreich (Grenzen, Bezirke, Flüsse, Orte, Berge)
+├── data/noe.js, salzburg.js  Kartendaten Niederösterreich und Salzburg (Grenzen, Bezirke, Flüsse, Seen, Orte, Berge)
 ├── js/atlas.js, editor.js  Programmlogik (muss für neue Inhalte nicht geändert werden)
 ├── css/                    Gestaltung (Farben über :root-Variablen)
 ├── assets/maps/            Relief, Kartenbilder, Vorschaubilder
@@ -62,7 +62,7 @@ Der Editor ist für die Arbeit am Computer gedacht. Er speichert nichts auf dem 
 
 Alles steht in `config/atlas-config.js` (mit Kommentaren). Koordinaten: `lat`/`lng` für Vektor-, Online- und georeferenzierte Karten, `x`/`y` (Pixel von links oben) für eigene Bildkarten. Mit `index.html?edit=1` zeigt ein Klick in die Karte die Koordinaten.
 
-Weitere Bundesländer oder Länder: Für eine eigene Karte reicht ein Bild (`type: "image"`) oder eine Online-Karte. Für eine Vektorkarte wie Niederösterreich erzeugt `tools/build_noe_data.py` die Daten. Das Skript lässt sich auf andere Bundesländer anpassen (Grenzen sind für ganz Österreich in den Quelldaten).
+Weitere Bundesländer oder Länder: Für eine eigene Karte reicht ein Bild (`type: "image"`) oder eine Online-Karte. Vektorkarten erzeugt `tools/build_region_data.py` (siehe unten).
 
 ## Technische Voraussetzungen
 
@@ -81,13 +81,29 @@ Weitere Bundesländer oder Länder: Für eine eigene Karte reicht ein Bild (`typ
 - **Moodle**: den Ordner als ZIP über die Aktivität „Datei“ oder „Verzeichnis“ hochladen, oder als iframe einbinden.
 - **H5P oder andere Plattformen**: per iframe einbetten, z. B. `…/atlas/index.html?embed=1#noe/stumm`.
 
-## Kartendaten Niederösterreich
+## Kartendaten (Vektorkarten) erzeugen
 
-`tools/build_noe_data.py` erzeugt `data/noe.js`, `assets/maps/noe-relief.jpg` und die Vorschaubilder:
+Vektorkarten gibt es derzeit für **Niederösterreich** und **Salzburg**. Sie entstehen mit einem Skript und einer Einstellungsdatei pro Bundesland:
+
+```bash
+python3 atlas/tools/build_region_data.py --region atlas/tools/regions/salzburg.json --cache ./geo-cache
+```
+
+Das Skript lädt die Quelldaten herunter (beim ersten Lauf, danach aus dem Cache) und schreibt `data/<key>.js`, `assets/maps/<key>-relief.jpg` und zwei Vorschaubilder. Danach `<script src="data/<key>.js"></script>` in `index.html` und `editor.html` ergänzen. Im Editor steht das Gebiet dann bei „Kartendaten“ zur Auswahl.
+
+**Für ein weiteres Bundesland** legt man eine Einstellungsdatei an (Vorlage: `regions/salzburg.json`). Automatisch passieren Relief, Grenzen, Bezirke und große Flüsse. Von Hand festgelegt werden:
+- welche Orte auf die Karte kommen (Gemeindenamen wie bei Statistik Austria),
+- je Fluss ein Punkt am Fluss (der Verlauf wird aus dem Höhenmodell berechnet),
+- Berge mit amtlicher Höhe, Seen mit Seehöhe, Landschaftsnamen und die Beschriftung der Nachbarn.
+
+Das Skript prüft vieles selbst und meldet Abweichungen: Gipfel, deren Höhe nicht zum Höhenmodell passt, werden weggelassen; Seen, die nicht gefunden werden, und falsch liegende Nachbarnamen ebenso. Das Ergebnis sollte man trotzdem einmal mit einer Karte vergleichen.
+
+Quellen und Genauigkeit:
 - **Landes- und Bezirksgrenzen, Orte**: Statistik Austria, Gebietsstand 2021 (CC BY 4.0), vereinfacht von Flooh Perlot. Orte liegen im Schwerpunkt der Gemeindefläche, also nicht exakt im Ortszentrum.
-- **Donau, March, Enns, Neusiedler See**: Natural Earth (gemeinfrei).
-- **Relief und kleinere Flüsse**: Höhenmodell der AWS Terrain Tiles (SRTM, EU-DEM © Copernicus). Kamp, Ybbs, Erlauf, Traisen, Schwarza u. a. wurden per Abflussanalyse berechnet. Sie liegen in den richtigen Tälern, sind aber vereinfacht und keine amtlichen Gewässerachsen.
+- **Große Flüsse und Seen**: Natural Earth (gemeinfrei), z. B. Donau, March, Neusiedler See, Attersee.
+- **Relief, weitere Flüsse und Seen**: Höhenmodell der AWS Terrain Tiles (SRTM, EU-DEM © Copernicus), ca. 100 m Auflösung. Flüsse wie Kamp, Ybbs, Salzach oder Saalach sind per Abflussanalyse berechnet; Seen wie Zeller See oder Wolfgangsee sind als ebene Flächen auf der Seehöhe erkannt. Beides liegt richtig, ist aber vereinfacht und keine amtliche Gewässergeometrie; kleine Seen wirken etwas kleiner als in Wirklichkeit.
 - **Berge**: amtliche Höhen; die Lage wurde am Höhenmodell geprüft.
+- **Andere Länder**: Das Skript nutzt die österreichischen Grenzdaten. Für andere Länder müsste es um eine andere Grenzquelle erweitert werden (z. B. Natural Earth); Relief, Flüsse und Seen funktionieren weltweit.
 
 ## Analyse der Vorlage (schulbuch.freytagberndt.com – Interaktiver Atlas Oberösterreich)
 

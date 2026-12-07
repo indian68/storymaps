@@ -23,7 +23,7 @@
  */
 window.ATLAS_CONFIG = {
   title: "Interaktiver Atlas",
-  subtitle: "Niederösterreich – digitales Kartenmaterial",
+  subtitle: "Niederösterreich und Salzburg – digitales Kartenmaterial",
   theme: { accent: "#1f5f99" },
 
   // Pin-Kategorien (Farbe = Pinfarbe, Label = Anzeige im Filter/Legende)
@@ -223,6 +223,115 @@ window.ATLAS_CONFIG = {
           text: "Der größte Flughafen Österreichs heißt Flughafen Wien, liegt aber in Niederösterreich: in Schwechat, östlich der Bundeshauptstadt.",
           image: "assets/images/stadt.svg", credit: "Platzhalter-Illustration",
           task: { question: "Warum liegen große Flughäfen oft außerhalb der Städte?", answer: "Sie brauchen viel Platz, und der Lärm soll möglichst wenige Menschen stören." }
+        }
+      ]
+    },
+
+    // ------------------------------------------------------------------ Salzburg
+    {
+      id: "salzburg",
+      name: "Salzburg",
+      description: "Physisch, politisch, stumme Karte",
+      sheets: [
+        {
+          id: "physisch",
+          label: "Physische Karte",
+          type: "vector",
+          data: "salzburg",
+          layers: ["nachbarn", "seen", "fluesse", "land", "gipfel", "landschaften", "orte", "nachbarnamen"],
+          grid: { cols: 8, rows: 6 }
+        },
+        {
+          id: "politisch",
+          label: "Politische Karte",
+          type: "vector",
+          data: "salzburg",
+          background: false,
+          districtFill: true,
+          thumb: "assets/maps/salzburg-thumb-politisch.svg",
+          layers: ["nachbarn", "seen", "bezirke", "fluesse", "land", "orte", "nachbarnamen"],
+          grid: { cols: 8, rows: 6 },
+          quiz: { pins: false, layers: ["orte"], minRank: 1, prompt: "Wo liegt {name}?" }
+        },
+        {
+          id: "stumm",
+          label: "Stumme Karte",
+          type: "vector",
+          data: "salzburg",
+          blank: true,
+          pins: false,
+          thumb: "assets/maps/salzburg-thumb-stumm.svg",
+          layers: ["nachbarn", "seen", "bezirke", "fluesse", "land", "gipfel", "landschaften", "orte"],
+          hiddenLayers: ["bezirke"],
+          grid: { cols: 8, rows: 6 },
+          quiz: { pins: false, layers: ["orte", "gipfel"] },
+          exercise: {
+            sets: [
+              { label: "Städte", layer: "orte", minRank: 2 },
+              { label: "Weitere Orte", layer: "orte" },
+              { label: "Flüsse", layer: "fluesse" },
+              { label: "Seen", layer: "seen" },
+              { label: "Berge", layer: "gipfel" },
+              { label: "Gaue und Landschaften", layer: "landschaften" },
+              { label: "Bezirke", layer: "bezirke" }
+            ]
+          }
+        },
+        {
+          id: "basiskarte",
+          label: "Basiskarte (online)",
+          type: "tiles",
+          thumb: "assets/maps/thumb-online-karte.svg",
+          url: "https://mapsneu.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png",
+          attribution: 'Grundkarte: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0)',
+          fallbackUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          fallbackAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+          center: [47.49, 13.03], zoom: 8, minZoom: 7, maxZoom: 16,
+          bounds: [[46.9446, 12.0733], [48.0381, 13.9901]],
+          grid: { cols: 8, rows: 6 },
+          legend: [{ type: "note", label: "Kartengrundlage: basemap.at – Verwaltungsgrundkarte von Österreich." }]
+        }
+      ],
+      pins: [
+        {
+          category: "kultur", icon: "info", name: "Salzburg", lat: 47.7995, lng: 13.0455,
+          title: "Salzburg: Altstadt und Festung",
+          text: "Die Altstadt von Salzburg mit Dom, Getreidegasse und der Festung Hohensalzburg ist seit 1996 UNESCO-Welterbe. 1756 wurde hier Wolfgang Amadeus Mozart geboren.",
+          image: "assets/images/burg.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Welcher berühmte Komponist wurde in Salzburg geboren?", answer: "Wolfgang Amadeus Mozart (1756)." }
+        },
+        {
+          category: "wirtschaft", icon: "frage", name: "Hallein", lat: 47.664, lng: 13.084,
+          title: "Salzbergwerk Dürrnberg: Salz für Salzburg",
+          text: "Am Dürrnberg bei Hallein wurde schon in der Keltenzeit Salz abgebaut. Über die Salzach wurde das Salz weit ins Land verschifft und machte die Stadt Salzburg reich.",
+          image: "assets/images/salz.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Woher hat Salzburg vermutlich seinen Namen?", answer: "Vom Salz, das in der Umgebung gewonnen und auf der Salzach transportiert wurde." }
+        },
+        {
+          category: "natur", icon: "tipp", name: "Krimml", lat: 47.208, lng: 12.172,
+          title: "Krimmler Wasserfälle: Österreichs höchste Wasserfälle",
+          text: "Mit rund 380 m Fallhöhe in drei Stufen sind die Krimmler Wasserfälle die höchsten Wasserfälle Österreichs. Sie liegen im Nationalpark Hohe Tauern.",
+          image: "assets/images/fluss.svg", credit: "Platzhalter-Illustration"
+        },
+        {
+          category: "natur", icon: "frage", name: "Werfen", lat: 47.503, lng: 13.190,
+          title: "Eisriesenwelt: Eis im Berg",
+          text: "Die Eisriesenwelt im Tennengebirge oberhalb von Werfen gilt als größte Eishöhle der Welt. Im vorderen Teil der Höhle liegt das ganze Jahr über Eis.",
+          image: "assets/images/berge.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Warum schmilzt das Eis in der Höhle auch im Sommer nicht?", answer: "Im Winter strömt kalte Luft in die Höhle und kühlt sie aus. Im Sommer bleibt die schwere kalte Luft in der Höhle liegen." }
+        },
+        {
+          category: "kultur", icon: "info", name: "Hochtor", lat: 47.083, lng: 12.842,
+          title: "Großglockner-Hochalpenstraße",
+          text: "Die Großglockner-Hochalpenstraße wurde 1935 eröffnet. Sie verbindet Salzburg mit Kärnten und erreicht am Hochtor 2504 m Seehöhe.",
+          image: "assets/images/berge.svg", credit: "Platzhalter-Illustration"
+        },
+        {
+          category: "natur", icon: "info", name: "Hohe Tauern", lat: 47.14, lng: 12.60,
+          title: "Nationalpark Hohe Tauern",
+          text: "Der Nationalpark Hohe Tauern ist der größte Nationalpark der Alpen. Er liegt in Salzburg, Kärnten und Tirol und schützt Gletscher, Almen und Tiere wie Steinbock und Bartgeier.",
+          image: "assets/images/wald.svg", credit: "Platzhalter-Illustration",
+          quizQuestion: "Wo liegt der Nationalpark {name}?"
         }
       ]
     },

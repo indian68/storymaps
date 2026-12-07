@@ -1,15 +1,37 @@
 #!/usr/bin/env python3
-"""Baut die Kartendaten für Niederösterreich (data/noe.js + assets/maps/noe-relief.jpg).
+"""Baut die Kartendaten (Vektorkarte) für ein österreichisches Bundesland.
+
+Ergebnis:  data/<key>.js, assets/maps/<key>-relief.jpg, assets/maps/<key>-thumb-politisch.svg / -stumm.svg
+Alles Gebietsspezifische steht in einer Einstellungsdatei:  tools/regions/<key>.json
+
+Aufruf:
+  python3 atlas/tools/build_region_data.py --region atlas/tools/regions/salzburg.json --cache /pfad/zum/cache
 
 Quellen (werden beim ersten Lauf heruntergeladen und im Cache-Ordner abgelegt):
   - Verwaltungsgrenzen 2021: Statistik Austria (CC BY 4.0), aufbereitet von Flooh Perlot
     https://github.com/ginseng666/GeoJSON-TopoJSON-Austria
-  - Donau, March, Enns, Neusiedler See: Natural Earth (gemeinfrei)
+  - große Flüsse und Seen: Natural Earth (gemeinfrei)
   - Höhenmodell: AWS Terrain Tiles / Mapzen (u. a. SRTM, EU-DEM © Copernicus)
-  - Kleinere Flüsse: aus dem Höhenmodell berechnet (Abflussanalyse) und benannt
-
-Aufruf:  python3 atlas/tools/build_noe_data.py --cache /pfad/zum/cache
+  - weitere Flüsse: aus dem Höhenmodell berechnet (Abflussanalyse), benannt über einen Punkt am Fluss
+  - weitere Seen: im Höhenmodell als ebene Flächen auf der amtlichen Seehöhe erkannt
 Benötigt: Python 3, numpy, ImageMagick (convert), curl.
+
+Aufbau der Einstellungsdatei (Beispiele: regions/noe.json, regions/salzburg.json):
+  key, name, state_iso (Ziffer des Bundeslandes bei Statistik Austria)
+  hypso:          Farbskala [[Höhe, [r, g, b]], …]
+  seats:          {"Gemeindename": ["Anzeigename", Rang]}  Rang 3 = Landeshauptstadt, 2 = Bezirkshauptort, 1 = Stadt
+  extra_places:   weitere Orte außerhalb, z. B. [{"land_iso": "9", "name": "Wien", "rank": 4}]
+  bezirk_names:   Umbenennungen der Bezirke
+  peaks:          [[Name, lat, lon, amtliche Höhe, (Suchradius px)]]  – Lage wird am Höhenmodell geprüft
+  peak_tolerance: erlaubte Abweichung Höhenmodell ↔ amtliche Höhe in m
+  rivers:         [[Name, lat, lon, Mindest-Einzugsgebiet km², (Rang)]]  – Punkt liegt am Fluss; Reihenfolge:
+                  Hauptflüsse zuerst, Nebenflüsse enden an der Mündung in einen schon gezeichneten Fluss
+  big_rivers:     Natural-Earth-Flüsse {"NE-Name": "Anzeigename"} + big_labels {"Anzeigename": [[lat, lon], …]}
+  ne_lakes:       Natural-Earth-Seen {"NE-Name": "Anzeigename"}
+  dem_lakes:      [[Name, lat, lon, Seehöhe m]]  – Punkt ungefähr im See
+  regions:        Landschaftsnamen [[Name, lat, lon]]
+  context_labels: [[Text, lat, lon, "out" oder Bundesland-Ziffer]]  – Lage wird geprüft
+  neighbor_states: Ziffern der Nachbar-Bundesländer, deren Fläche zur Orientierung gezeigt wird
 """
 import argparse
 import heapq
@@ -19,6 +41,7 @@ import os
 import struct
 import subprocess
 import zlib
+from collections import deque
 
 import numpy as np
 
@@ -28,42 +51,8 @@ GH = "https://raw.githubusercontent.com/ginseng666/GeoJSON-TopoJSON-Austria/mast
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
 DEM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 Z = 10  # Zoomstufe des Höhenmodells (~100 m pro Pixel)
-
-# --------------------------------------------------------------------------- Inhalte
-SEATS = {  # Gemeindename -> (Anzeigename, Rang)  3 = Landeshauptstadt, 2 = Bezirkshauptort/Statutarstadt, 1 = Stadt
-    "St. Pölten": ("St. Pölten", 3), "Amstetten": ("Amstetten", 2), "Baden": ("Baden", 2),
-    "Bruck an der Leitha": ("Bruck an der Leitha", 2), "Gänserndorf": ("Gänserndorf", 2), "Gmünd": ("Gmünd", 2),
-    "Hollabrunn": ("Hollabrunn", 2), "Horn": ("Horn", 2), "Korneuburg": ("Korneuburg", 2),
-    "Krems an der Donau": ("Krems", 2), "Lilienfeld": ("Lilienfeld", 2), "Melk": ("Melk", 2),
-    "Mistelbach": ("Mistelbach", 2), "Mödling": ("Mödling", 2), "Neunkirchen": ("Neunkirchen", 2),
-    "Scheibbs": ("Scheibbs", 2), "Tulln an der Donau": ("Tulln", 2), "Waidhofen an der Thaya": ("Waidhofen/Thaya", 2),
-    "Waidhofen an der Ybbs": ("Waidhofen/Ybbs", 2), "Wiener Neustadt": ("Wiener Neustadt", 2),
-    "Zwettl-Niederösterreich": ("Zwettl", 2), "Klosterneuburg": ("Klosterneuburg", 1), "Schwechat": ("Schwechat", 1),
-    "Stockerau": ("Stockerau", 1), "Laa an der Thaya": ("Laa/Thaya", 1), "Ybbs an der Donau": ("Ybbs", 1),
-    "Gloggnitz": ("Gloggnitz", 1),
-}
-BEZIRK_NAMES = {"Krems(Land)": "Krems-Land", "Sankt Pölten(Land)": "St. Pölten-Land",
-                "Wiener Neustadt(Land)": "Wiener Neustadt-Land", "Krems an der Donau(Stadt)": "Krems an der Donau",
-                "Sankt Pölten(Stadt)": "St. Pölten", "Waidhofen an der Ybbs(Stadt)": "Waidhofen an der Ybbs",
-                "Wiener Neustadt(Stadt)": "Wiener Neustadt"}
-PEAKS = [  # Name, ungefähre Lage (lat, lon), amtliche Höhe – die Lage wird am Höhenmodell eingerastet
-    ("Schneeberg", 47.767, 15.806, 2076), ("Rax", 47.690, 15.705, 2007), ("Ötscher", 47.862, 15.200, 1893),
-    ("Dürrenstein", 47.795, 15.030, 1878, 60), ("Hochkar", 47.717, 14.927, 1808), ("Hochwechsel", 47.534, 15.913, 1743),
-    ("Jauerling", 48.335, 15.338, 960),
-]
-RIVERS = [  # Name, Punkt am Fluss (lat, lon), Mindest-Einzugsgebiet in km² für den Oberlauf
-    ("Kamp", 48.592, 15.656, 60), ("Krems", 48.425, 15.565, 60), ("Traisen", 48.204, 15.618, 60),
-    ("Pielach", 48.155, 15.540, 60), ("Erlauf", 48.130, 15.140, 60), ("Ybbs", 48.118, 14.875, 80),
-    ("Schwechat", 48.007, 16.215, 40), ("Triesting", 47.945, 16.100, 40),
-    # Leitha vor Schwarza: die Leitha endet flussaufwärts am Zusammenfluss (Einzugsgebiet < 900 km²)
-    ("Leitha", 48.020, 16.780, 900), ("Schwarza", 47.676, 15.940, 60), ("Thaya", 48.810, 15.285, 80), ("Lainsitz", 48.770, 14.985, 60),
-    ("Zaya", 48.567, 16.575, 40),
-]
-REGIONS = [("Waldviertel", 48.62, 15.18), ("Weinviertel", 48.60, 16.30), ("Mostviertel", 48.02, 14.98),
-           ("Industrieviertel", 47.86, 16.12), ("Wachau", 48.38, 15.47), ("Wienerwald", 48.13, 15.98),
-           ("Marchfeld", 48.24, 16.68), ("Tullner Feld", 48.31, 15.93), ("Bucklige Welt", 47.60, 16.22)]
-CONTEXT_LABELS = [("TSCHECHIEN", 49.03, 15.30, "out"), ("SLOWAKEI", 48.45, 17.12, "out"), ("UNGARN", 47.50, 17.05, "out"),
-                  ("OBERÖSTERREICH", 48.20, 14.42, "4"), ("STEIERMARK", 47.48, 15.35, "6"), ("BURGENLAND", 47.62, 16.48, "1")]
+ATTRIBUTION = ("Grenzen: Statistik Austria (CC BY 4.0) · Gewässer: Natural Earth / Höhenmodell · "
+               "Relief: AWS Terrain Tiles (SRTM, EU-DEM © Copernicus)")
 
 
 # --------------------------------------------------------------------------- Hilfen
@@ -171,17 +160,103 @@ def simplify(pts, tol):
     return [pts[0], pts[-1]]
 
 
+def simplify_ring(ring, tol):
+    """Douglas-Peucker für geschlossene Ringe: am weitesten entfernten Punkt teilen."""
+    if len(ring) < 5:
+        return ring
+    p0 = np.array(ring[0])
+    k = int(np.argmax([np.hypot(*(np.array(q) - p0)) for q in ring]))
+    return simplify(ring[:k + 1], tol)[:-1] + simplify(ring[k:], tol)
+
+
 def r4(v):
     return round(v, 4)
+
+
+def mask_outlines(mask):
+    """Umrisse einer Rastermaske als geschlossene Ringe (Pixel-Eckkoordinaten), größter zuerst."""
+    h, w = mask.shape
+    nxt = {}
+    for r, c in zip(*np.nonzero(mask)):
+        if r == 0 or not mask[r - 1, c]:
+            nxt[(c, r)] = (c + 1, r)            # oben, nach rechts
+        if c == w - 1 or not mask[r, c + 1]:
+            nxt[(c + 1, r)] = (c + 1, r + 1)    # rechts, nach unten
+        if r == h - 1 or not mask[r + 1, c]:
+            nxt[(c + 1, r + 1)] = (c, r + 1)    # unten, nach links
+        if c == 0 or not mask[r, c - 1]:
+            nxt[(c, r + 1)] = (c, r)            # links, nach oben
+    rings = []
+    while nxt:
+        start, cur = next(iter(nxt.items()))
+        ring = [start]
+        del nxt[start]
+        while cur != start and cur in nxt:
+            ring.append(cur)
+            cur = nxt.pop(cur)
+        ring.append(start)
+        rings.append(ring)
+    rings.sort(key=len, reverse=True)
+    return rings
+
+
+def centroid(geom):
+    best_ring, best_a = None, 0
+    for ring in rings_of(geom):
+        a = 0
+        for (x1_, y1_), (x2_, y2_) in zip([p[:2] for p in ring], [p[:2] for p in ring[1:]]):
+            a += x1_ * y2_ - x2_ * y1_
+        if abs(a) > best_a:
+            best_a, best_ring = abs(a), ring
+    cx = cy = A = 0
+    for (x1_, y1_), (x2_, y2_) in zip([p[:2] for p in best_ring], [p[:2] for p in best_ring[1:]]):
+        cr = x1_ * y2_ - x2_ * y1_
+        A += cr; cx += (x1_ + x2_) * cr; cy += (y1_ + y2_) * cr
+    return cy / (3 * A), cx / (3 * A)
+
+
+def label_point(geom):
+    """Punkt im Inneren einer Fläche, möglichst weit vom Rand (für Beschriftungen)."""
+    rings = rings_of(geom)
+    xs = [p[0] for r in rings for p in r]; ys = [p[1] for r in rings for p in r]
+    bestp, bd = None, -1
+    segs = [(r[i][:2], r[i + 1][:2]) for r in rings for i in range(len(r) - 1)]
+    sa = np.array([[a[0], a[1], b[0], b[1]] for a, b in segs])
+    k = math.cos(math.radians(sum(ys) / len(ys)))
+    for gx_ in np.linspace(min(xs), max(xs), 28):
+        for gy_ in np.linspace(min(ys), max(ys), 28):
+            if not point_in_rings(gx_, gy_, rings):
+                continue
+            ax, ay, bx, by = sa.T
+            dx, dy = (bx - ax) * k, by - ay
+            t = np.clip(((gx_ - ax) * k * dx + (gy_ - ay) * dy) / (dx * dx + dy * dy + 1e-15), 0, 1)
+            d = np.hypot((ax - gx_) * k + t * dx, ay - gy_ + t * dy).min()
+            if d > bd:
+                bd, bestp = d, (gy_, gx_)
+    return [r4(bestp[0]), r4(bestp[1])]
+
+
+def round_geom(geom):
+    if geom["type"] == "Polygon":
+        return {"type": "Polygon", "coordinates": [[[r4(p[0]), r4(p[1])] for p in r] for r in geom["coordinates"]]}
+    return {"type": "MultiPolygon", "coordinates": [[[[r4(p[0]), r4(p[1])] for p in r] for r in poly] for poly in geom["coordinates"]]}
+
+
+def fc(feats):
+    return {"type": "FeatureCollection", "features": feats}
 
 
 # --------------------------------------------------------------------------- Hauptprogramm
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cache", required=True)
+    ap.add_argument("--region", required=True, help="Einstellungsdatei, z. B. atlas/tools/regions/salzburg.json")
+    ap.add_argument("--cache", required=True, help="Ordner für heruntergeladene Quelldaten")
     args = ap.parse_args()
+    R = json.load(open(args.region, encoding="utf-8"))
     C = args.cache
+    KEY, ISO = R["key"], R["state_iso"]
     os.makedirs(os.path.join(C, "dem"), exist_ok=True)
+    print(f"== {R['name']} ({KEY})")
 
     laender = json.load(open(fetch(GH + "laender_995_geo.json", os.path.join(C, "laender_995_geo.json")), encoding="utf-8"))
     bezirke = json.load(open(fetch(GH + "bezirke_995_geo.json", os.path.join(C, "bezirke_995_geo.json")), encoding="utf-8"))
@@ -190,11 +265,12 @@ def main():
     ne_lakes = json.load(open(fetch(NE + "ne_10m_lakes_europe.geojson", os.path.join(C, "ne_lakes_eu.geojson")), encoding="utf-8"))
 
     land = {f["properties"]["iso"]: f for f in laender["features"]}
-    noe = land["3"]
-    noe_rings = rings_of(noe["geometry"])
-    lons = [p[0] for r in noe_rings for p in r]
-    lats = [p[1] for r in noe_rings for p in r]
-    W_, E_, S_, N_ = min(lons) - 0.16, max(lons) + 0.16, min(lats) - 0.09, max(lats) + 0.09
+    state = land[ISO]
+    state_rings = rings_of(state["geometry"])
+    lons = [p[0] for r in state_rings for p in r]
+    lats = [p[1] for r in state_rings for p in r]
+    mx, my = R.get("margin", [0.16, 0.09])
+    W_, E_, S_, N_ = min(lons) - mx, max(lons) + mx, min(lats) - my, max(lats) + my
 
     # ---------------------------------------------------------------- Höhenmodell
     x0, x1 = int(lon2x(W_)), int(math.ceil(lon2x(E_)))
@@ -218,29 +294,83 @@ def main():
     def to_ll(px, py):
         return y2lat(py + y0), x2lon(px + x0)
 
+    # ---------------------------------------------------------------- Seen aus dem Höhenmodell (ebene Flächen)
+    lake_mask = np.zeros((h, w), bool)
+    lake_feats = []
+    if R.get("dem_lakes"):
+        pad = np.pad(dem, 1, mode="edge")
+        win = np.stack([pad[1 + dr:1 + dr + h, 1 + dc:1 + dc + w] for dr in (-1, 0, 1) for dc in (-1, 0, 1)])
+        local_range = win.max(0) - win.min(0)
+    for name, la, lo, level, *lopt in R.get("dem_lakes", []):
+        ltol = lopt[0] if lopt else 0.6   # Toleranz in m: Seen sind im Höhenmodell nicht immer ganz eben
+        px, py = to_px(lo, la)
+        r0, c0 = int(py), int(px)
+        rad = R.get("lake_search_radius", 20)   # Suchradius in Pixeln (~100 m) um den ungefähren Punkt
+        rs, cs = slice(max(0, r0 - rad), r0 + rad + 1), slice(max(0, c0 - rad), c0 + rad + 1)
+        cand = (local_range[rs, cs] < max(0.35, ltol)) & (np.abs(dem[rs, cs] - level) < 12)
+        if not cand.any():
+            print(f"See    {name:16s} NICHT GEFUNDEN"); continue
+        cr, cc = np.nonzero(cand)
+        dists = (cr + rs.start - r0) ** 2 + (cc + cs.start - c0) ** 2
+        sr, sc_ = cr[np.argmin(dists)] + rs.start, cc[np.argmin(dists)] + cs.start
+        e0 = dem[sr, sc_]
+        reg = np.zeros((h, w), bool)
+        q = deque([(sr, sc_)]); reg[sr, sc_] = True
+        while q and reg.sum() < 40000:
+            r, c = q.popleft()
+            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                rr, cc2 = r + dr, c + dc
+                if 0 <= rr < h and 0 <= cc2 < w and not reg[rr, cc2] and abs(dem[rr, cc2] - e0) < ltol:
+                    reg[rr, cc2] = True; q.append((rr, cc2))
+        # Ufersaum: Randpixel mischen bei ~100 m Auflösung Wasser und Land – ein Pixel nahe der Seehöhe dazunehmen
+        grown = reg.copy()
+        grown[1:, :] |= reg[:-1, :]; grown[:-1, :] |= reg[1:, :]; grown[:, 1:] |= reg[:, :-1]; grown[:, :-1] |= reg[:, 1:]
+        reg = reg | (grown & (np.abs(dem - e0) < 4 + ltol))
+        area = reg.sum() * (156543.03392 * math.cos(math.radians(la)) / 2 ** Z / 1000) ** 2
+        if reg.sum() < 6 or area > 60:
+            print(f"See    {name:16s} verworfen (Fläche {area:.1f} km²)"); continue
+        lake_mask |= reg
+        rings = []
+        for ring in mask_outlines(reg):
+            pts = simplify_ring([(float(x), float(y)) for x, y in ring], 0.6)
+            if len(pts) >= 4:
+                rings.append([[r4(to_ll(x, y)[1]), r4(to_ll(x, y)[0])] for x, y in pts])
+        if not rings:
+            continue
+        ys_, xs_ = np.nonzero(reg)
+        mid = (xs_.mean() + 0.5, ys_.mean() + 0.5)
+        lp = to_ll(*mid)
+        lake_feats.append({"type": "Feature", "properties": {"name": name, "lp": [r4(lp[0]), r4(lp[1])]},
+                           "geometry": {"type": "Polygon", "coordinates": rings}})
+        print(f"See    {name:16s} Modell {e0:.0f} m (amtlich {level}), Fläche {area:5.1f} km², Abstand zum Startpunkt {math.sqrt(dists.min()) * 0.1:.1f} km")
+    for ft in ne_lakes["features"]:
+        nm = ft["properties"].get("name")
+        if nm in R.get("ne_lakes", {}):
+            lake_feats.append({"type": "Feature", "properties": {"name": R["ne_lakes"][nm]}, "geometry": round_geom(ft["geometry"])})
+
     # ---------------------------------------------------------------- Relief-Bild
-    stops = [(140, (169, 207, 143)), (250, (195, 222, 160)), (400, (227, 231, 173)), (600, (239, 220, 160)),
-             (900, (226, 191, 134)), (1300, (201, 154, 108)), (1700, (176, 134, 103)), (1950, (216, 208, 200)),
-             (2100, (244, 242, 239))]
+    stops = R["hypso"]
     sv = np.array([s[0] for s in stops], float)
     sc = np.array([s[1] for s in stops], float)
     rgb = np.stack([np.interp(dem, sv, sc[:, i]) for i in range(3)], -1)
     cell = 156543.03392 * math.cos(math.radians((N_ + S_) / 2)) / 2 ** Z
     gy, gx = np.gradient(dem.astype(float), cell)
-    slope = np.arctan(np.hypot(gx, gy) * 1.8)
+    slope = np.arctan(np.hypot(gx, gy) * R.get("relief_exaggeration", 1.8))
     aspect = np.arctan2(-gy, gx)
     az, alt = math.radians(315), math.radians(45)
     shade = np.clip(np.sin(alt) * np.cos(slope) + np.cos(alt) * np.sin(slope) * np.cos(az - aspect), 0, 1)
     rgb = rgb * (0.70 + 0.42 * shade[..., None])
-    mask = rasterize([[to_px(*p[:2]) for p in r] for r in noe_rings], w, h)
+    rgb[lake_mask] = (156, 201, 234)
+    mask = rasterize([[to_px(*p[:2]) for p in r] for r in state_rings], w, h)
     grey = np.array([236, 234, 228], float)
     lum = rgb.mean(-1, keepdims=True)
     faded = 0.30 * (0.5 * rgb + 0.5 * lum) + 0.70 * grey
     rgb = np.where(mask[..., None], rgb, faded)
     rgb = np.clip(rgb, 0, 255).astype(np.uint8)
-    tmp = os.path.join(C, "relief.png")
+    tmp = os.path.join(C, f"relief-{KEY}.png")
     open(tmp, "wb").write(png_bytes(rgb))
-    out_jpg = os.path.join(ATLAS, "assets", "maps", "noe-relief.jpg")
+    relief_name = f"{KEY}-relief.jpg"
+    out_jpg = os.path.join(ATLAS, "assets", "maps", relief_name)
     subprocess.run(["convert", tmp, "-quality", "80", "-interlace", "Plane", "-strip", out_jpg], check=True)
     print("Relief:", os.path.getsize(out_jpg) // 1024, "KB")
 
@@ -295,34 +425,34 @@ def main():
         px, py = to_px(lon, lat)
         return int(py / f), int(px / f)
 
-    def cell2ll(i):
-        r, c = divmod(i, W2)
-        return to_ll((c + 0.5) * f, (r + 0.5) * f)
-
-    # große Flüsse aus Natural Earth als Stopp-Maske
+    # große Flüsse aus Natural Earth (optional) als Stopp-Maske
     big = []
     for feat in ne_rivers["features"]:
         nm = feat["properties"].get("name")
-        if nm in ("Donau", "Morava", "Enns") and feat["geometry"]:
+        if nm in R.get("big_rivers", {}) and feat["geometry"]:
             for ln in lines_of(feat["geometry"]):
                 seg = [(p[0], p[1]) for p in ln if W_ - 0.3 <= p[0] <= E_ + 0.3 and S_ - 0.3 <= p[1] <= N_ + 0.3]
                 if len(seg) >= 2:
-                    big.append(({"Morava": "March"}.get(nm, nm), seg))
+                    big.append((R["big_rivers"][nm], seg))
     stop = np.zeros((H2, W2), bool)
     for _, seg in big:
         for (lo1, la1), (lo2, la2) in zip(seg, seg[1:]):
-            n = 30
-            for t in np.linspace(0, 1, n):
+            for t in np.linspace(0, 1, 30):
                 r, c = ll2cell(la1 + (la2 - la1) * t, lo1 + (lo2 - lo1) * t)
                 stop[max(0, r - 4):r + 5, max(0, c - 4):c + 5] = True
 
     river_feats = []
     used = set()  # Zellen bereits gezeichneter Flüsse: Nebenflüsse enden an der Mündung
-    for name, la, lo, minkm2 in RIVERS:
+    for name, la, lo, minkm2, *opt in R.get("rivers", []):
+        rank = opt[0] if len(opt) > 0 else 2
+        rad = opt[1] if len(opt) > 1 else 7
         r, c = ll2cell(la, lo)
-        rad = 7
-        win = acc.reshape(H2, W2)[max(0, r - rad):r + rad + 1, max(0, c - rad):c + rad + 1]
-        rr, cc = np.unravel_index(np.argmax(win), win.shape)
+        win_ = acc.reshape(H2, W2)[max(0, r - rad):r + rad + 1, max(0, c - rad):c + rad + 1].copy()
+        for i in used:   # Zellen bereits gezeichneter Flüsse ausschließen (z. B. Mündung in den Hauptfluss)
+            ir, ic = divmod(i, W2)
+            if max(0, r - rad) <= ir <= r + rad and max(0, c - rad) <= ic <= c + rad:
+                win_[ir - max(0, r - rad), ic - max(0, c - rad)] = 0
+        rr, cc = np.unravel_index(np.argmax(win_), win_.shape)
         start = (max(0, r - rad) + rr) * W2 + (max(0, c - rad) + cc)
         upstream = [start]
         cur = start
@@ -347,9 +477,8 @@ def main():
         path = list(reversed(upstream)) + downstream
         used.update(path)
         pts = [((i % W2 + 0.5) * f, (i // W2 + 0.5) * f) for i in path]
-        # glätten (gleitender Mittelwert) und vereinfachen
         arr = np.array(pts)
-        if len(arr) > 5:
+        if len(arr) > 5:   # glätten (gleitender Mittelwert)
             k = 2
             sm = arr.copy()
             for j in range(k, len(arr) - k):
@@ -358,10 +487,12 @@ def main():
         pts = simplify([tuple(p) for p in arr], 0.8)
         coords = [[r4(to_ll(*p)[1]), r4(to_ll(*p)[0])] for p in pts]
         area = acc[start] * cell_km2
-        mid = coords[len(coords) // 2]
-        river_feats.append({"type": "Feature", "properties": {"name": name, "rank": 2, "lp": [mid[1], mid[0]]},
+        # Beschriftung: an der Stelle des Flusses, die dem Ankerpunkt (oder river_labels) am nächsten liegt
+        tla, tlo = R.get("river_labels", {}).get(name, [la, lo])
+        lp = min(coords, key=lambda q: km_dist(tla, tlo, q[1], q[0]))
+        river_feats.append({"type": "Feature", "properties": {"name": name, "rank": rank, "lp": [lp[1], lp[0]] if R.get("label_at_anchor") else [coords[len(coords) // 2][1], coords[len(coords) // 2][0]]},
                             "geometry": {"type": "LineString", "coordinates": coords}})
-        print(f"Fluss {name:10s} Punkte {len(coords):4d}  Einzugsgebiet am Ankerpunkt ~{area:6.0f} km²")
+        print(f"Fluss  {name:16s} Punkte {len(coords):4d}  Einzugsgebiet am Ankerpunkt ~{area:6.0f} km²")
 
     def nearest_on(seg, la, lo):
         best_, bd = None, 1e9
@@ -373,15 +504,13 @@ def main():
                     bd, best_ = d, p
         return [r4(best_[0]), r4(best_[1])]
 
-    big_labels = {"Donau": [(48.215, 15.05), (48.16, 16.70)], "March": [(48.45, 16.93)], "Enns": [(48.15, 14.50)]}
     for name, seg in big:
         coords = [[r4(lo), r4(la)] for lo, la in seg]
-        lps = [nearest_on(seg, *g) for g in big_labels.get(name, [])]
-        river_feats.append({"type": "Feature", "properties": {"name": name, "rank": 3 if name == "Donau" else 2,
+        lps = [nearest_on(seg, *g) for g in R.get("big_labels", {}).get(name, [])]
+        river_feats.append({"type": "Feature", "properties": {"name": name, "rank": 3 if name in R.get("big_rank3", []) else 2,
                                                               "lp": lps[0] if lps else None, "lps": lps},
                             "geometry": {"type": "LineString", "coordinates": coords}})
-    # gleichnamige Teilstücke (Natural Earth) zusammenfassen
-    merged = {}
+    merged = {}   # gleichnamige Teilstücke zusammenfassen
     for ft in river_feats:
         nm = ft["properties"]["name"]
         if nm in merged:
@@ -397,115 +526,75 @@ def main():
 
     # ---------------------------------------------------------------- Gipfel
     peak_feats = []
-    for name, la, lo, ele, *opt in PEAKS:
+    tol = R.get("peak_tolerance", 150)
+    for name, la, lo, ele, *opt in R.get("peaks", []):
         px, py = to_px(lo, la)
         r, c = int(py), int(px)
-        rad = opt[0] if opt else 25
-        win = dem[max(0, r - rad):r + rad + 1, max(0, c - rad):c + rad + 1]
-        rr, cc = np.unravel_index(np.argmax(win), win.shape)
+        rad = opt[0] if opt else R.get("peak_radius", 25)
+        win_ = dem[max(0, r - rad):r + rad + 1, max(0, c - rad):c + rad + 1]
+        rr, cc = np.unravel_index(np.argmax(win_), win_.shape)
         pla, plo = to_ll(max(0, c - rad) + cc + 0.5, max(0, r - rad) + rr + 0.5)
-        dem_e = float(win.max())
-        ok = abs(dem_e - ele) < 150
-        print(f"Gipfel {name:12s} amtlich {ele} m, Modell {dem_e:.0f} m, verschoben {km_dist(la, lo, pla, plo):.1f} km {'OK' if ok else 'ABWEICHUNG'}")
+        dem_e = float(win_.max())
+        ok = abs(dem_e - ele) < tol
+        print(f"Gipfel {name:16s} amtlich {ele} m, Modell {dem_e:.0f} m, verschoben {km_dist(la, lo, pla, plo):.1f} km {'OK' if ok else 'ABWEICHUNG – weggelassen'}")
         if ok:
             peak_feats.append({"type": "Feature", "properties": {"name": name, "ele": ele},
                                "geometry": {"type": "Point", "coordinates": [r4(plo), r4(pla)]}})
 
     # ---------------------------------------------------------------- Orte (Schwerpunkt der Gemeindefläche)
-    def centroid(geom):
-        best_ring, best_a = None, 0
-        for ring in rings_of(geom):
-            a = 0
-            for (x1_, y1_), (x2_, y2_) in zip([p[:2] for p in ring], [p[:2] for p in ring[1:]]):
-                a += x1_ * y2_ - x2_ * y1_
-            if abs(a) > best_a:
-                best_a, best_ring = abs(a), ring
-        cx = cy = A = 0
-        for (x1_, y1_), (x2_, y2_) in zip([p[:2] for p in best_ring], [p[:2] for p in best_ring[1:]]):
-            cr = x1_ * y2_ - x2_ * y1_
-            A += cr; cx += (x1_ + x2_) * cr; cy += (y1_ + y2_) * cr
-        return cy / (3 * A), cx / (3 * A)
-
     place_feats = []
-    gem = {ft["properties"]["name"]: ft for ft in gemeinden["features"] if str(ft["properties"]["iso"]).startswith("3")}
-    for gname, (label, rank) in SEATS.items():
+    gem = {ft["properties"]["name"]: ft for ft in gemeinden["features"] if str(ft["properties"]["iso"]).startswith(ISO)}
+    for gname, (label, rank) in R["seats"].items():
+        if gname not in gem:
+            print(f"Ort    {gname} NICHT GEFUNDEN"); continue
         la, lo = centroid(gem[gname]["geometry"])
         place_feats.append({"type": "Feature", "properties": {"name": label, "rank": rank},
                             "geometry": {"type": "Point", "coordinates": [r4(lo), r4(la)]}})
-    la, lo = centroid(land["9"]["geometry"])
-    place_feats.append({"type": "Feature", "properties": {"name": "Wien", "rank": 4},
-                        "geometry": {"type": "Point", "coordinates": [r4(lo), r4(la)]}})
+    for ex in R.get("extra_places", []):
+        la, lo = centroid(land[ex["land_iso"]]["geometry"])
+        place_feats.append({"type": "Feature", "properties": {"name": ex["name"], "rank": ex["rank"]},
+                            "geometry": {"type": "Point", "coordinates": [r4(lo), r4(la)]}})
 
     # ---------------------------------------------------------------- Bezirke (Farben + Beschriftungspunkt)
-    bz = [ft for ft in bezirke["features"] if ft["properties"]["iso"].startswith("3")]
-    keys = []
-    for ft in bz:
-        keys.append({(round(p[0], 5), round(p[1], 5)) for r in rings_of(ft["geometry"]) for p in r})
+    bz = [ft for ft in bezirke["features"] if ft["properties"]["iso"].startswith(ISO)]
+    keys = [{(round(p[0], 5), round(p[1], 5)) for r in rings_of(ft["geometry"]) for p in r} for ft in bz]
     colors = []
     for i, ft in enumerate(bz):
-        used = {colors[j] for j in range(i) if len(keys[i] & keys[j]) > 1}
-        colors.append(next(k for k in range(8) if k not in used))
-
-    def label_point(geom):
-        rings = rings_of(geom)
-        xs = [p[0] for r in rings for p in r]; ys = [p[1] for r in rings for p in r]
-        bestp, bd = None, -1
-        segs = [(r[i][:2], r[i + 1][:2]) for r in rings for i in range(len(r) - 1)]
-        sa = np.array([[a[0], a[1], b[0], b[1]] for a, b in segs])
-        k = math.cos(math.radians(sum(ys) / len(ys)))
-        for gx_ in np.linspace(min(xs), max(xs), 28):
-            for gy_ in np.linspace(min(ys), max(ys), 28):
-                if not point_in_rings(gx_, gy_, rings):
-                    continue
-                ax, ay, bx, by = sa.T
-                dx, dy = (bx - ax) * k, by - ay
-                t = np.clip(((gx_ - ax) * k * dx + (gy_ - ay) * dy) / (dx * dx + dy * dy + 1e-15), 0, 1)
-                d = np.hypot((ax - gx_) * k + t * dx, ay - gy_ + t * dy).min()
-                if d > bd:
-                    bd, bestp = d, (gy_, gx_)
-        return [r4(bestp[0]), r4(bestp[1])]
-
-    def round_geom(geom):
-        if geom["type"] == "Polygon":
-            return {"type": "Polygon", "coordinates": [[[r4(p[0]), r4(p[1])] for p in r] for r in geom["coordinates"]]}
-        return {"type": "MultiPolygon", "coordinates": [[[[r4(p[0]), r4(p[1])] for p in r] for r in poly] for poly in geom["coordinates"]]}
-
+        taken = {colors[j] for j in range(i) if len(keys[i] & keys[j]) > 1}
+        if R.get("vary_colors"):   # wenige Bezirke: möglichst jede Farbe nur einmal
+            colors.append(min((k for k in range(8) if k not in taken), key=lambda k: (colors.count(k), k)))
+        else:
+            colors.append(next(k for k in range(8) if k not in taken))
     bezirk_feats = []
     for ft, col in zip(bz, colors):
         raw_name = ft["properties"]["name"]
         bezirk_feats.append({"type": "Feature", "properties": {
-            "name": BEZIRK_NAMES.get(raw_name, raw_name), "city": raw_name.endswith("(Stadt)"),
+            "name": R.get("bezirk_names", {}).get(raw_name, raw_name), "city": raw_name.endswith("(Stadt)"),
             "c": col, "lp": label_point(ft["geometry"])}, "geometry": round_geom(ft["geometry"])})
     print("Bezirke:", len(bezirk_feats), "Farben:", max(colors) + 1)
 
-    # ---------------------------------------------------------------- Kontext: andere Bundesländer, Seen, Beschriftungen
+    # ---------------------------------------------------------------- Kontext: Nachbar-Bundesländer, Beschriftungen
     nachbar_feats = [{"type": "Feature", "properties": {"name": ft["properties"]["name"]}, "geometry": round_geom(ft["geometry"])}
-                     for iso, ft in land.items() if iso in ("4", "6", "1", "9")]
-    lake_feats = []
-    for ft in ne_lakes["features"]:
-        if ft["properties"].get("name") == "Neusiedlersee":
-            lake_feats.append({"type": "Feature", "properties": {"name": "Neusiedler See"}, "geometry": round_geom(ft["geometry"])})
+                     for iso, ft in land.items() if iso in R.get("neighbor_states", [])]
     all_rings = [r for ft in land.values() for r in rings_of(ft["geometry"])]
     label_feats = []
-    for name, la, lo, where in CONTEXT_LABELS:
+    for name, la, lo, where in R.get("context_labels", []):
         rings = all_rings if where == "out" else rings_of(land[where]["geometry"])
         ok = (not point_in_rings(lo, la, rings)) if where == "out" else point_in_rings(lo, la, rings)
-        print(f"Beschriftung {name:15s} {'OK' if ok else 'FALSCHE LAGE'}")
+        print(f"Beschriftung {name:15s} {'OK' if ok else 'FALSCHE LAGE – weggelassen'}")
         if ok:
             label_feats.append({"type": "Feature", "properties": {"name": name}, "geometry": {"type": "Point", "coordinates": [lo, la]}})
     region_feats = [{"type": "Feature", "properties": {"name": n}, "geometry": {"type": "Point", "coordinates": [lo, la]}}
-                    for n, la, lo in REGIONS]
-    land_feat = {"type": "Feature", "properties": {"name": "Niederösterreich"}, "geometry": round_geom(noe["geometry"])}
-
-    def fc(feats):
-        return {"type": "FeatureCollection", "features": feats}
+                    for n, la, lo in R.get("regions", [])]
+    land_feat = {"type": "Feature", "properties": {"name": R["name"]}, "geometry": round_geom(state["geometry"])}
 
     data = {
-        "name": "Niederösterreich",
-        "attribution": "Grenzen: Statistik Austria (CC BY 4.0) · Gewässer: Natural Earth / Höhenmodell · Relief: AWS Terrain Tiles (SRTM, EU-DEM © Copernicus)",
+        "name": R["name"],
+        "attribution": ATTRIBUTION,
         "bounds": [[bounds[0][0], bounds[0][1]], [bounds[1][0], bounds[1][1]]],
         "focus": [[r4(min(lats)), r4(min(lons))], [r4(max(lats)), r4(max(lons))]],
-        "background": {"src": "assets/maps/noe-relief.jpg", "bounds": bounds, "label": "Relief"},
+        "background": {"src": "assets/maps/" + relief_name, "bounds": bounds, "label": "Relief"},
+        "hypso": [[s[0], "#%02x%02x%02x" % tuple(s[1])] for s in stops],
         "layers": {
             "nachbarn": {"kind": "context", "label": "Nachbar-Bundesländer", "data": fc(nachbar_feats)},
             "bezirke": {"kind": "districts", "label": "Bezirke", "data": fc(bezirk_feats)},
@@ -519,17 +608,17 @@ def main():
         },
     }
     os.makedirs(os.path.join(ATLAS, "data"), exist_ok=True)
-    out = os.path.join(ATLAS, "data", "noe.js")
+    out = os.path.join(ATLAS, "data", KEY + ".js")
     with open(out, "w", encoding="utf-8") as fh:
-        fh.write("/* Kartendaten Niederösterreich – erzeugt mit tools/build_noe_data.py. Quellen siehe dort. */\n")
-        fh.write("window.ATLAS_DATA = window.ATLAS_DATA || {};\nwindow.ATLAS_DATA.noe = ")
+        fh.write(f"/* Kartendaten {R['name']} – erzeugt mit tools/build_region_data.py und tools/regions/{KEY}.json. Quellen siehe dort. */\n")
+        fh.write(f"window.ATLAS_DATA = window.ATLAS_DATA || {{}};\nwindow.ATLAS_DATA[{json.dumps(KEY)}] = ")
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write(";\n")
     print("Daten:", os.path.getsize(out) // 1024, "KB")
-    write_thumbs(data)
+    write_thumbs(data, KEY)
 
 
-def write_thumbs(data):
+def write_thumbs(data, key):
     """Kleine Vorschaubilder (SVG) für die politische und die stumme Karte."""
     (s, w), (n, e) = data["focus"]
     k = math.cos(math.radians((s + n) / 2))
@@ -541,32 +630,29 @@ def write_thumbs(data):
     def P(c):
         return f"{ox + (c[0] - w) * k * sc:.1f},{oy + (n - c[1]) * sc:.1f}"
 
-    def rings(g):
-        return g["coordinates"] if g["type"] == "Polygon" else [r for p in g["coordinates"] for r in p]
-
-    def lines(g):
-        return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
-
     pal = ["#f3d9a4", "#cfe5b4", "#f2c4c0", "#cbd8f0", "#e7d2ee", "#f6e7a2", "#bfe3e0", "#f0cfb0"]
     L_ = data["layers"]
     for kind in ("politisch", "stumm"):
         out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><rect width="{W}" height="{H}" fill="#eceae4"/>']
         for f in L_["bezirke"]["data"]["features"]:
             fill = ("#ffffff" if f["properties"]["city"] else pal[f["properties"]["c"] % len(pal)]) if kind == "politisch" else "#f7f5ef"
-            d = " ".join("M" + " L".join(P(c) for c in r) + "Z" for r in rings(f["geometry"]))
+            d = " ".join("M" + " L".join(P(c) for c in r) + "Z" for r in rings_of(f["geometry"]))
             out.append(f'<path d="{d}" fill="{fill}" stroke="#8a8f96" stroke-width="{0.6 if kind == "politisch" else 0}"/>')
+        for f in L_["seen"]["data"]["features"]:
+            d = " ".join("M" + " L".join(P(c) for c in r) + "Z" for r in rings_of(f["geometry"]))
+            out.append(f'<path d="{d}" fill="#9cc9ea"/>')
         for f in L_["fluesse"]["data"]["features"]:
-            for ln in lines(f["geometry"]):
+            for ln in lines_of(f["geometry"]):
                 out.append(f'<polyline points="{" ".join(P(c) for c in ln)}" fill="none" stroke="#2f74b5" stroke-width="{1.4 if f["properties"]["rank"] >= 3 else 0.8}"/>')
         for f in L_["land"]["data"]["features"]:
-            d = " ".join("M" + " L".join(P(c) for c in r) + "Z" for r in rings(f["geometry"]))
+            d = " ".join("M" + " L".join(P(c) for c in r) + "Z" for r in rings_of(f["geometry"]))
             out.append(f'<path d="{d}" fill="none" stroke="#7d1f24" stroke-width="1.6"/>')
         for f in L_["orte"]["data"]["features"]:
             if f["properties"]["rank"] >= 2:
                 x, y = P(f["geometry"]["coordinates"]).split(",")
                 out.append(f'<circle cx="{x}" cy="{y}" r="{2.6 if f["properties"]["rank"] >= 3 else 1.7}" fill="#222"/>')
         out.append("</svg>")
-        with open(os.path.join(ATLAS, "assets", "maps", f"noe-thumb-{kind}.svg"), "w", encoding="utf-8") as fh:
+        with open(os.path.join(ATLAS, "assets", "maps", f"{key}-thumb-{kind}.svg"), "w", encoding="utf-8") as fh:
             fh.write("".join(out))
 
 

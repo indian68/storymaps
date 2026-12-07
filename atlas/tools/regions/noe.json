@@ -1,0 +1,54 @@
+{
+  "key": "noe",
+  "name": "Niederösterreich",
+  "state_iso": "3",
+  "margin": [0.16, 0.09],
+  "hypso": [[140, [169, 207, 143]], [250, [195, 222, 160]], [400, [227, 231, 173]], [600, [239, 220, 160]],
+            [900, [226, 191, 134]], [1300, [201, 154, 108]], [1700, [176, 134, 103]], [1950, [216, 208, 200]],
+            [2100, [244, 242, 239]]],
+  "seats": {
+    "St. Pölten": ["St. Pölten", 3], "Amstetten": ["Amstetten", 2], "Baden": ["Baden", 2],
+    "Bruck an der Leitha": ["Bruck an der Leitha", 2], "Gänserndorf": ["Gänserndorf", 2], "Gmünd": ["Gmünd", 2],
+    "Hollabrunn": ["Hollabrunn", 2], "Horn": ["Horn", 2], "Korneuburg": ["Korneuburg", 2],
+    "Krems an der Donau": ["Krems", 2], "Lilienfeld": ["Lilienfeld", 2], "Melk": ["Melk", 2],
+    "Mistelbach": ["Mistelbach", 2], "Mödling": ["Mödling", 2], "Neunkirchen": ["Neunkirchen", 2],
+    "Scheibbs": ["Scheibbs", 2], "Tulln an der Donau": ["Tulln", 2], "Waidhofen an der Thaya": ["Waidhofen/Thaya", 2],
+    "Waidhofen an der Ybbs": ["Waidhofen/Ybbs", 2], "Wiener Neustadt": ["Wiener Neustadt", 2],
+    "Zwettl-Niederösterreich": ["Zwettl", 2], "Klosterneuburg": ["Klosterneuburg", 1], "Schwechat": ["Schwechat", 1],
+    "Stockerau": ["Stockerau", 1], "Laa an der Thaya": ["Laa/Thaya", 1], "Ybbs an der Donau": ["Ybbs", 1],
+    "Gloggnitz": ["Gloggnitz", 1]
+  },
+  "extra_places": [{"land_iso": "9", "name": "Wien", "rank": 4}],
+  "bezirk_names": {
+    "Krems(Land)": "Krems-Land", "Sankt Pölten(Land)": "St. Pölten-Land", "Wiener Neustadt(Land)": "Wiener Neustadt-Land",
+    "Krems an der Donau(Stadt)": "Krems an der Donau", "Sankt Pölten(Stadt)": "St. Pölten",
+    "Waidhofen an der Ybbs(Stadt)": "Waidhofen an der Ybbs", "Wiener Neustadt(Stadt)": "Wiener Neustadt"
+  },
+  "peaks": [
+    ["Schneeberg", 47.767, 15.806, 2076], ["Rax", 47.690, 15.705, 2007], ["Ötscher", 47.862, 15.200, 1893],
+    ["Dürrenstein", 47.795, 15.030, 1878, 60], ["Hochkar", 47.717, 14.927, 1808], ["Hochwechsel", 47.534, 15.913, 1743],
+    ["Jauerling", 48.335, 15.338, 960]
+  ],
+  "peak_tolerance": 150,
+  "rivers": [
+    ["Kamp", 48.592, 15.656, 60], ["Krems", 48.425, 15.565, 60], ["Traisen", 48.204, 15.618, 60],
+    ["Pielach", 48.155, 15.540, 60], ["Erlauf", 48.130, 15.140, 60], ["Ybbs", 48.118, 14.875, 80],
+    ["Schwechat", 48.007, 16.215, 40], ["Triesting", 47.945, 16.100, 40],
+    ["Leitha", 48.020, 16.780, 900], ["Schwarza", 47.676, 15.940, 60], ["Thaya", 48.810, 15.285, 80],
+    ["Lainsitz", 48.770, 14.985, 60], ["Zaya", 48.567, 16.575, 40]
+  ],
+  "big_rivers": {"Donau": "Donau", "Morava": "March", "Enns": "Enns"},
+  "big_labels": {"Donau": [[48.215, 15.05], [48.16, 16.70]], "March": [[48.45, 16.93]], "Enns": [[48.15, 14.50]]},
+  "big_rank3": ["Donau"],
+  "ne_lakes": {"Neusiedlersee": "Neusiedler See"},
+  "regions": [
+    ["Waldviertel", 48.62, 15.18], ["Weinviertel", 48.60, 16.30], ["Mostviertel", 48.02, 14.98],
+    ["Industrieviertel", 47.86, 16.12], ["Wachau", 48.38, 15.47], ["Wienerwald", 48.13, 15.98],
+    ["Marchfeld", 48.24, 16.68], ["Tullner Feld", 48.31, 15.93], ["Bucklige Welt", 47.60, 16.22]
+  ],
+  "context_labels": [
+    ["TSCHECHIEN", 49.03, 15.30, "out"], ["SLOWAKEI", 48.45, 17.12, "out"], ["UNGARN", 47.50, 17.05, "out"],
+    ["OBERÖSTERREICH", 48.20, 14.42, "4"], ["STEIERMARK", 47.48, 15.35, "6"], ["BURGENLAND", 47.62, 16.48, "1"]
+  ],
+  "neighbor_states": ["4", "6", "1", "9"]
+}

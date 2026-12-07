@@ -140,12 +140,12 @@
           <tr><td><strong>Online-Karte</strong></td><td>Topografische Karte oder Luftbild aus dem Internet, ohne eigenes Kartenmaterial</td><td>weltweit (OpenStreetMap, OpenTopoMap) bzw. Österreich (basemap.at)</td></tr>
           <tr><td><strong>Eigene Karte als Bild</strong></td><td>Eingescannte oder selbst gezeichnete Karten, Themenkarten, historische Karten, <strong>stumme Karten</strong></td><td>beliebig</td></tr>
           <tr><td><strong>Bild mit Lupe</strong></td><td>Detailbilder, z. B. Stadtplanausschnitt, Schaubild</td><td>beliebig</td></tr>
-          <tr><td><strong>Vektorkarte</strong></td><td>Karte mit Ebenen (Grenzen, Flüsse, Städte …), automatisch stumm schaltbar</td><td><strong>derzeit nur Niederösterreich</strong></td></tr>
+          <tr><td><strong>Vektorkarte</strong></td><td>Karte mit Ebenen (Grenzen, Flüsse, Städte …), automatisch stumm schaltbar</td><td><strong>derzeit Niederösterreich und Salzburg</strong> (weitere Bundesländer auf Anfrage erzeugbar)</td></tr>
         </tbody>
       </table></div>
       <div class="box warn">
         <strong>Grenze des Editors</strong>
-        <p>Vektorkarten (wie die physische, politische und stumme Karte von Niederösterreich) beruhen auf aufbereiteten Geodaten. Für ein anderes Bundesland oder Land muss diese Datei einmalig technisch erzeugt werden (Skript <code>tools/build_noe_data.py</code>). Das geht nicht im Editor. Für alle anderen Gebiete verwendest du Online-Karten und eigene Kartenbilder – damit funktionieren Pins, Quiz und Beschriftungsübungen genauso.</p>
+        <p>Vektorkarten (wie die physische, politische und stumme Karte von Niederösterreich und Salzburg) beruhen auf aufbereiteten Geodaten. Für ein weiteres Bundesland muss diese Datei einmalig technisch erzeugt werden – mit dem Skript <code>tools/build_region_data.py</code> und einer Einstellungsdatei, in der z. B. die Orte, Flüsse und Berge festgelegt sind (Python, technische Kenntnisse nötig; Details in der README). Das geht nicht im Editor. Für Gebiete ohne Vektordaten verwendest du Online-Karten und eigene Kartenbilder – damit funktionieren Pins, Quiz und Beschriftungsübungen genauso, nur ohne Ebenen und ohne automatische stumme Karte.</p>
       </div>
 
       <h2 id="voraussetzungen">2. Was du brauchst</h2>
@@ -300,8 +300,8 @@
       <h3>9.3 Bild mit Lupe</h3>
       <p>Für Detailbilder ohne Zoom, z. B. einen Stadtplanausschnitt: Bild hochladen und die <span class="ui">Lupen-Vergrößerung</span> wählen (Standard 2,5). Auf diesem Blatt gibt es keine Pins und kein Quiz.</p>
 
-      <h3>9.4 Vektorkarte (nur mit vorhandenen Kartendaten)</h3>
-      <p>Für Niederösterreich sind Kartendaten enthalten. Einstellbar sind: <span class="ui">Relief</span> im Hintergrund, <span class="ui">Stumme Karte</span>, <span class="ui">Bezirke farbig füllen</span> (politische Karte) und welche <span class="ui">Ebenen</span> verwendet werden – links anhaken zum Verwenden, rechts „ausgeblendet“ für Ebenen, die man im Atlas erst über den Ebenen-Knopf einblendet. Die Legende entsteht automatisch.</p>
+      <h3>9.4 Vektorkarte (Niederösterreich, Salzburg)</h3>
+      <p>Für Niederösterreich und Salzburg sind Kartendaten enthalten; bei <span class="ui">Kartendaten</span> wählst du das Gebiet. Einstellbar sind: <span class="ui">Relief</span> im Hintergrund, <span class="ui">Stumme Karte</span>, <span class="ui">Bezirke farbig füllen</span> (politische Karte) und welche <span class="ui">Ebenen</span> verwendet werden – links anhaken zum Verwenden, rechts „ausgeblendet“ für Ebenen, die man im Atlas erst über den Ebenen-Knopf einblendet. Die Legende entsteht automatisch.</p>
 
       <h3>9.5 Für alle Kartenblätter</h3>
       <ul>
@@ -363,7 +363,7 @@
       </ol>
       <div class="box tip"><strong>Mehrere Übungen</strong><p>Pro Bildkarte gibt es eine Übung mit allen Pins dieser Karte. Für getrennte Übungen (z. B. „Hauptstädte“ und „Flüsse“) legst du mehrere stumme Kartenblätter an und schränkst die Pins mit <span class="ui">Nur auf diesen Kartenblättern zeigen</span> auf das jeweilige Blatt ein.</p></div>
 
-      <h3>Variante B: Vektorkarte (Niederösterreich)</h3>
+      <h3>Variante B: Vektorkarte (Niederösterreich, Salzburg)</h3>
       <figure>
         <img src="assets/anleitung/stumme-karte.jpg" width="1440" height="860" alt="Kartenblatt Stumme Karte mit fünf Übungen: Städte, Flüsse, Berge, Landschaften, Bezirke; rechts die laufende Übung">
         <figcaption>Vektorkarte: Übungen aus Städten, Flüssen, Bergen, Landschaften und Bezirken.</figcaption>
@@ -443,7 +443,7 @@
         <dt>Der Pin landet auf der falschen Karte</dt>
         <dd>Vor dem Setzen das richtige Kartenblatt in der Vorschau anzeigen. Eigene Bildkarten brauchen x/y, Online-Karten Breite/Länge (<a href="#pins">Kapitel 10</a>).</dd>
         <dt>Ich möchte eine Vektorkarte für ein anderes Bundesland</dt>
-        <dd>Die Kartendaten müssen einmalig mit dem Skript im Ordner <code>tools</code> erzeugt werden (Python, technische Kenntnisse nötig). Bis dahin: Online-Karte plus eigene stumme Bildkarte verwenden.</dd>
+        <dd>Die Kartendaten müssen einmalig mit dem Skript <code>tools/build_region_data.py</code> und einer Einstellungsdatei erzeugt werden (Python, technische Kenntnisse nötig; Anleitung in der README). Bis dahin: Online-Karte plus eigene stumme Bildkarte verwenden.</dd>
       </dl>
 
       <h2 id="checkliste">18. Checkliste vor dem Veröffentlichen</h2>

@@ -160,7 +160,7 @@ button { font: inherit; color: inherit; }
 .legend .note { font-size: 14px; color: var(--ink-2); }
 .legend .note.small { font-size: 12px; margin-top: 18px; }
 .legend-gradient { font-size: 14px; display: grid; gap: 4px; margin-bottom: 8px; }
-.legend-gradient .bar { height: 12px; border-radius: 3px; background: linear-gradient(90deg, #a9cf8f 0%, #e3e7ad 17%, #efdca0 25%, #e2bf86 40%, #c99a6c 60%, #b08667 80%, #d8d0c8 92%, #f4f2ef 100%); }
+.legend-gradient .bar { height: 12px; border-radius: 3px; border: 1px solid var(--line); }
 .legend-gradient .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
 /* Kartenblätter */
