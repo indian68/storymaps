@@ -137,10 +137,12 @@
     if (preview.region === regionId && (!sheetId || preview.sheet === sheetId)) return;
     frame.contentWindow.postMessage({ type: "atlas:goto", region: regionId, sheet: sheetId }, "*");
   }
+  function georefFit(o) { return o && o.georef && window.AtlasGeoref ? window.AtlasGeoref.fit(o.georef.points) : null; }
+  function isPixelSheet(sh) { return sh.type === "image" && !sh.bounds && !georefFit(sh); }
   function pinFits(p, sh) {
     if (!sh || sh.type === "picture") return false;
     if (p.sheets && p.sheets.length && !p.sheets.includes(sh.id)) return false;
-    const pixel = sh.type === "image" && !sh.bounds;
+    const pixel = isPixelSheet(sh);
     const hasGeo = typeof p.lat === "number", hasPx = typeof p.x === "number";
     if (!hasGeo && !hasPx) return true; // noch ohne Position: auf dem angezeigten Blatt setzen
     return pixel ? hasPx : hasGeo;
@@ -170,7 +172,7 @@
     const ul = $("#tree");
     ul.innerHTML = "";
     const node = (label, s, extra) => {
-      const cur = s.t === sel.t && s.r === sel.r && s.s === sel.s && s.p === sel.p;
+      const cur = s.t === sel.t && s.r === sel.r && s.s === sel.s && s.p === sel.p && s.k === sel.k;
       return h("li", {}, [h("button", { class: "tn " + (extra && extra.cls || ""), type: "button", "aria-current": cur ? "true" : "false",
         onclick: () => select(s) }, [extra && extra.dot ? h("span", { class: "dot", style: "background:" + extra.dot }) : null, label, extra && extra.small ? h("small", { text: extra.small }) : null])]);
     };
@@ -178,6 +180,8 @@
     ul.append(head("Atlas"));
     ul.append(node("Allgemein", { t: "general" }));
     ul.append(node("Kategorien", { t: "categories" }, { small: String(Object.keys(cfg.categories || {}).length) }));
+    ul.append(head("Kartendaten", "+ Import", () => select({ t: "dataset", k: null })));
+    Object.keys(DATA).forEach((k) => ul.append(node(DATA[k].name || k, { t: "dataset", k }, { small: files["data/" + k + ".js"] ? "eigene" : "mitgeliefert" })));
     ul.append(head("Regionen", "+ Region", addRegion));
     cfg.regions.forEach((r, ri) => {
       ul.append(node(r.name || "(ohne Namen)", { t: "region", r: ri }, { cls: "region" }));
@@ -289,7 +293,7 @@
   function renderForm() {
     const f = $("#form");
     f.innerHTML = "";
-    const forms = { general: formGeneral, categories: formCategories, region: formRegion, sheet: formSheet, pin: formPin, export: formExport };
+    const forms = { general: formGeneral, categories: formCategories, dataset: formDataset, region: formRegion, sheet: formSheet, pin: formPin, export: formExport };
     (forms[sel.t] || formGeneral)(f);
     f.scrollTop = 0;
   }
@@ -336,6 +340,220 @@
     f.append(h("p", { class: "note", text: "Kategorien, die noch von Pins verwendet werden, lassen sich nicht löschen." }));
   }
 
+  // ---- Kartendaten: eigene Vektordaten (GeoJSON) als Datensatz
+  const KINDS = [["border", "Landesgrenze (Fläche)"], ["districts", "Bezirke / Gebiete (Flächen)"], ["lakes", "Seen (Flächen)"], ["rivers", "Flüsse (Linien)"],
+    ["places", "Orte (Punkte)"], ["peaks", "Berge (Punkte)"], ["regions", "Landschaftsnamen (Punkte)"], ["labels", "Nachbarnamen (Punkte)"], ["context", "Umgebung, z. B. Nachbarländer (Flächen)"]];
+  const KIND_GEOM = { border: "area", districts: "area", lakes: "area", context: "area", rivers: "line", places: "point", peaks: "point", regions: "point", labels: "point" };
+  const NAME_KEYS = ["name", "Name", "NAME", "bezeichnung", "Bezeichnung", "BEZEICHNUNG", "label", "Label", "titel", "Titel", "gemeinde", "ort"];
+
+  function geomPoints(g) {
+    if (!g) return [];
+    if (g.type === "Point") return [g.coordinates];
+    if (g.type === "MultiPoint" || g.type === "LineString") return g.coordinates;
+    if (g.type === "MultiLineString" || g.type === "Polygon") return [].concat(...g.coordinates);
+    if (g.type === "MultiPolygon") return [].concat(...g.coordinates.map((p) => [].concat(...p)));
+    return [];
+  }
+  function ringArea(r) { let a = 0; for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; }
+  function areaLabelPoint(g) {
+    const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+    let best = null, bestA = 0;
+    polys.forEach((p) => { const a = Math.abs(ringArea(p[0])); if (a > bestA) { bestA = a; best = p[0]; } });
+    if (!best) return null;
+    let cx = 0, cy = 0, A = 0;
+    for (let i = 0; i < best.length - 1; i++) { const cr = best[i][0] * best[i + 1][1] - best[i + 1][0] * best[i][1]; A += cr; cx += (best[i][0] + best[i + 1][0]) * cr; cy += (best[i][1] + best[i + 1][1]) * cr; }
+    return A ? [+(cy / (3 * A)).toFixed(5), +(cx / (3 * A)).toFixed(5)] : [best[0][1], best[0][0]];
+  }
+  const r5 = (c) => (typeof c[0] === "number" ? [+c[0].toFixed(5), +c[1].toFixed(5)] : c.map(r5));
+
+  // GeoJSON einer Ebene in das Atlas-Format bringen
+  function convertLayer(gj, kind, map) {
+    const want = KIND_GEOM[kind], out = [], skipped = { geom: 0, name: 0 };
+    (gj.features || []).forEach((ft) => {
+      const g = ft.geometry, pr = ft.properties || {};
+      if (!g) { skipped.geom++; return; }
+      const t = g.type;
+      let geom = null;
+      if (want === "point") {
+        if (t === "Point") geom = { type: "Point", coordinates: r5(g.coordinates) };
+        else if (t === "MultiPoint") geom = { type: "Point", coordinates: r5(g.coordinates[0]) };
+        else if (/Polygon/.test(t)) { const lp = areaLabelPoint(g); if (lp) geom = { type: "Point", coordinates: [lp[1], lp[0]] }; }
+      } else if (want === "line" && /LineString/.test(t)) geom = { type: t, coordinates: r5(g.coordinates) };
+      else if (want === "area" && /Polygon/.test(t)) geom = { type: t, coordinates: r5(g.coordinates) };
+      if (!geom) { skipped.geom++; return; }
+      const name = map.nameField ? String(pr[map.nameField] == null ? "" : pr[map.nameField]).trim() : "";
+      if (!name && !["border", "context"].includes(kind)) skipped.name++;
+      const props = { name };
+      if (kind === "places") { const rk = Number(map.rankField ? pr[map.rankField] : NaN); props.rank = rk >= 1 && rk <= 4 ? Math.round(rk) : (map.defaultRank || 2); }
+      if (kind === "peaks" && map.eleField && isFinite(Number(pr[map.eleField]))) props.ele = Math.round(Number(pr[map.eleField]));
+      if (kind === "rivers") { const pts = geomPoints(geom); const mid = pts[Math.floor(pts.length / 2)]; props.rank = map.mainRiver ? 3 : 2; props.lp = [mid[1], mid[0]]; }
+      if (kind === "districts" || kind === "lakes") { props.lp = areaLabelPoint(geom); props.city = false; }
+      out.push({ type: "Feature", properties: props, geometry: geom });
+    });
+    if (kind === "districts") {   // Farben: Nachbarn verschieden (gemeinsame Eckpunkte)
+      const keys = out.map((ft) => new Set(geomPoints(ft.geometry).map((c) => c[0].toFixed(4) + "," + c[1].toFixed(4))));
+      out.forEach((ft, i) => {
+        const taken = new Set();
+        for (let j = 0; j < i; j++) { let n = 0; for (const k of keys[i]) { if (keys[j].has(k) && ++n > 1) break; } if (n > 1) taken.add(out[j].properties.c); }
+        let c = 0; while (taken.has(c)) c++;
+        ft.properties.c = c;
+      });
+    }
+    return { features: out, skipped };
+  }
+
+  function checkCoords(gj) {
+    if (gj.crs && gj.crs.properties && gj.crs.properties.name && !/4326|CRS84/.test(gj.crs.properties.name)) return "Die Datei verwendet das Koordinatensystem „" + gj.crs.properties.name + "“.";
+    const bad = (gj.features || []).some((ft) => geomPoints(ft.geometry).some((c) => Math.abs(c[0]) > 180 || Math.abs(c[1]) > 90));
+    return bad ? "Die Koordinaten sind keine Längen-/Breitengrade (vermutlich Meter, z. B. Lambert/EPSG:31287)." : "";
+  }
+
+  function datasetJs(key, ds) {
+    return "/* Kartendaten " + ds.name + " – im Atlas-Editor aus GeoJSON erzeugt. */\nwindow.ATLAS_DATA = window.ATLAS_DATA || {};\nwindow.ATLAS_DATA[" + JSON.stringify(key) + "] = " + JSON.stringify(ds) + ";\n";
+  }
+  function datasetExtent(ds) {
+    const pts = [];
+    const prefer = Object.values(ds.layers).filter((l) => l.kind === "border");
+    (prefer.length ? prefer : Object.values(ds.layers)).forEach((l) => l.data.features.forEach((ft) => geomPoints(ft.geometry).forEach((c) => pts.push(c))));
+    if (!pts.length) return null;
+    let s = 90, w = 180, n = -90, e = -180;
+    pts.forEach((c) => { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); });
+    const px = (e - w) * 0.08, py = (n - s) * 0.08;
+    return { focus: [[+s.toFixed(4), +w.toFixed(4)], [+n.toFixed(4), +e.toFixed(4)]], bounds: [[+(s - py).toFixed(4), +(w - px).toFixed(4)], [+(n + py).toFixed(4), +(e + px).toFixed(4)]] };
+  }
+  async function saveDataset(key, ds) {
+    const ext = datasetExtent(ds);
+    if (ext) { ds.focus = ext.focus; ds.bounds = ext.bounds; }
+    DATA[key] = ds;
+    const path = "data/" + key + ".js";
+    files[path] = new Blob([datasetJs(key, ds)], { type: "text/javascript" });
+    if (objUrls[path]) { URL.revokeObjectURL(objUrls[path]); delete objUrls[path]; }
+    await idbPut(path, files[path]);
+    touch(true);
+  }
+
+  function formDataset(f) {
+    const key = sel.k;
+    if (!key) {   // neuer Datensatz
+      f.append(h("h2", { text: "Kartendaten importieren" }), h("p", { class: "lead", text: "Aus eigenen Vektordaten (z. B. vom Verlag oder aus QGIS) entsteht ein Kartendatensatz wie Niederösterreich: mit Ebenen, stummer Karte und Beschriftungsübungen." }));
+      const holder = { name: "" };
+      f.append(fText("Name des Gebiets", holder, "name", { required: true, ph: "z. B. Kärnten (Verlag)" }));
+      f.append(h("div", { class: "actions" }, [h("button", { class: "ebtn", type: "button", text: "Datensatz anlegen", onclick: async () => {
+        if (!holder.name.trim()) return;
+        const k = uniqueId(holder.name, Object.keys(DATA));
+        await saveDataset(k, { name: holder.name.trim(), attribution: "", layers: {} });
+        select({ t: "dataset", k });
+      } })]));
+      f.append(h("p", { class: "note", text: "Benötigt werden GeoJSON-Dateien in Längen-/Breitengraden (WGS84, EPSG:4326) – eine Datei pro Ebene, z. B. Landesgrenze, Bezirke, Flüsse, Seen, Orte, Berge. Aus QGIS: Rechtsklick auf die Ebene → Exportieren → Objekte speichern als … → Format „GeoJSON“, KBS „EPSG:4326“. Shapefiles bitte auf diese Weise umwandeln." }));
+      return;
+    }
+    const ds = DATA[key], own = !!files["data/" + key + ".js"];
+    f.append(h("h2", { text: ds.name || key }), h("p", { class: "lead", text: own ? "Eigener Kartendatensatz (im Editor erzeugt)." : "Mitgelieferter Kartendatensatz. Er kann hier nur angesehen werden." }));
+    const layers = Object.entries(ds.layers || {});
+    f.append(h("ul", { class: "issues" }, layers.map(([id, l]) => h("li", { text: (l.label || id) + " – " + (KINDS.find((k) => k[0] === l.kind) || [0, l.kind])[1] + ", " + l.data.features.length + " Objekte" }))));
+    if (!own) { f.append(h("p", { class: "note", text: "In Kartenblättern der Art „Vektorkarte“ bei „Kartendaten“ auswählbar." })); return; }
+
+    f.append(fText("Name des Gebiets", ds, "name", { required: true, tree: true, onchange: () => saveDataset(key, ds) }));
+    f.append(fText("Quellenangabe", ds, "attribution", { ph: "z. B. Kartengrundlage: Verlag XY", onchange: () => saveDataset(key, ds) }));
+
+    f.append(h("h3", { text: "Ebene hinzufügen" }));
+    const st = { kind: "districts", label: "", nameField: "", rankField: "", eleField: "", defaultRank: 2, mainRiver: false, gj: null };
+    const msg = h("div");
+    const fieldsBox = h("div");
+    const showFields = () => {
+      fieldsBox.innerHTML = "";
+      if (!st.gj) return;
+      const keys = Array.from(new Set([].concat(...(st.gj.features || []).slice(0, 50).map((ft) => Object.keys(ft.properties || {})))));
+      const opts = [["", "– keines –"]].concat(keys.map((k) => [k, k]));
+      if (!st.nameField) st.nameField = keys.find((k) => NAME_KEYS.includes(k)) || keys[0] || "";
+      fieldsBox.append(fSelect("Feld mit dem Namen", opts, () => st.nameField, (v) => { st.nameField = v; }));
+      if (st.kind === "places") {
+        fieldsBox.append(fSelect("Feld mit der Bedeutung (1–4, optional)", opts, () => st.rankField, (v) => { st.rankField = v; }, "4 = Hauptstadt, 3 = Landeshauptstadt, 2 = Bezirkshauptort/Stadt, 1 = Ort. Ohne Feld gilt der Standardwert."));
+        fieldsBox.append(fSelect("Standard-Bedeutung", [["2", "2 – Stadt / Bezirkshauptort"], ["1", "1 – Ort"], ["3", "3 – Landeshauptstadt"]], () => String(st.defaultRank), (v) => { st.defaultRank = Number(v); }));
+      }
+      if (st.kind === "peaks") fieldsBox.append(fSelect("Feld mit der Höhe (optional)", opts, () => st.eleField, (v) => { st.eleField = v; }));
+      if (st.kind === "rivers") fieldsBox.append(fCheck("Hauptfluss (breiter dargestellt)", () => st.mainRiver, (v) => { st.mainRiver = v; }));
+    };
+    f.append(fSelect("Art der Ebene", KINDS, () => st.kind, (v) => { st.kind = v; showFields(); }));
+    f.append(fText("Bezeichnung (im Ebenen-Menü)", st, "label", { ph: "z. B. Flüsse" }));
+    f.append(h("div", { class: "actions" }, [h("button", { class: "ebtn ghost", type: "button", text: "GeoJSON-Datei wählen …", onclick: () => {
+      const inp = h("input", { type: "file", accept: ".geojson,.json,application/geo+json,application/json" });
+      inp.onchange = async () => {
+        const file = inp.files[0]; if (!file) return;
+        msg.innerHTML = "";
+        try {
+          const gj = JSON.parse(await file.text());
+          const fc = gj.type === "FeatureCollection" ? gj : gj.type === "Feature" ? { type: "FeatureCollection", features: [gj] } : null;
+          if (!fc) throw new Error("Keine GeoJSON-FeatureCollection.");
+          const bad = checkCoords(fc);
+          if (bad) { msg.append(h("p", { class: "note warn", text: bad + " Bitte in QGIS als GeoJSON mit KBS „EPSG:4326 – WGS 84“ exportieren." })); return; }
+          st.gj = fc; st.file = file.name;
+          if (!st.label) st.label = file.name.replace(/\.[^.]+$/, "");
+          msg.append(h("p", { class: "note ok", text: file.name + ": " + fc.features.length + " Objekte gelesen. Felder zuordnen und übernehmen." }));
+          showFields();
+        } catch (e) { msg.append(h("p", { class: "note warn", text: "Die Datei konnte nicht gelesen werden: " + e.message })); }
+      };
+      inp.click();
+    } })]), msg, fieldsBox);
+    f.append(h("div", { class: "actions" }, [h("button", { class: "ebtn", type: "button", text: "Ebene übernehmen", onclick: async () => {
+      if (!st.gj) { msg.innerHTML = ""; msg.append(h("p", { class: "note warn", text: "Bitte zuerst eine GeoJSON-Datei wählen." })); return; }
+      const res = convertLayer(st.gj, st.kind, st);
+      if (!res.features.length) { msg.innerHTML = ""; msg.append(h("p", { class: "note warn", text: "Keine passenden Objekte gefunden – passt die Art der Ebene zur Geometrie (Punkte/Linien/Flächen)?" })); return; }
+      const id = uniqueId(st.label || st.kind, Object.keys(ds.layers));
+      ds.layers[id] = { kind: st.kind, label: st.label || st.kind, data: { type: "FeatureCollection", features: res.features } };
+      await saveDataset(key, ds);
+      renderForm();
+      const note = res.features.length + " Objekte übernommen" + (res.skipped.geom ? ", " + res.skipped.geom + " mit unpassender Geometrie übersprungen" : "") + (res.skipped.name ? ", " + res.skipped.name + " ohne Namen" : "") + ".";
+      $("#form").prepend(h("p", { class: "note ok", text: note }));
+    } })]));
+
+    if (layers.length) {
+      f.append(h("h3", { text: "Ebenen" }));
+      layers.forEach(([id, l]) => {
+        const lab = h("input", { type: "text", value: l.label || id });
+        lab.addEventListener("change", () => { l.label = lab.value; saveDataset(key, ds); });
+        const del = armed(h("button", { class: "ebtn small danger", type: "button", text: "Löschen" }), "Löschen", "Sicher?", () => { delete ds.layers[id]; saveDataset(key, ds); renderForm(); });
+        f.append(h("div", { class: "rowf", style: "grid-template-columns:1fr auto auto" }, [lab, h("small", { text: l.data.features.length + " · " + (KINDS.find((k) => k[0] === l.kind) || [0, l.kind])[1].split(" (")[0] }), del]));
+      });
+    }
+
+    f.append(h("h3", { text: "Hintergrundbild (optional)" }));
+    f.append(fCheck("Eigenes Kartenbild als Hintergrund dieser Kartendaten", () => !!ds.background, (v) => {
+      if (v) ds.background = { label: "Kartenbild", georef: { points: [] } }; else delete ds.background; saveDataset(key, ds); renderForm();
+    }, "Zum Beispiel eine unbeschriftete Relief- oder Verlagskarte. Sie wird über Passpunkte eingepasst."));
+    if (ds.background) {
+      const bg = ds.background;
+      f.append(fImage("Hintergrundbild", bg, "src", { onImage: (w, hgt) => { bg.width = w; bg.height = hgt; saveDataset(key, ds); renderForm(); } }));
+      placeSection(f, bg, false);
+      f.append(h("div", { class: "actions" }, [h("button", { class: "ebtn small ghost", type: "button", text: "Hintergrund speichern", onclick: () => saveDataset(key, ds) })]));
+    }
+
+    f.append(h("h3", { text: "Kartenblätter anlegen" }));
+    f.append(h("p", { class: "lead", text: "Legt in einer Region eine Karte, eine politische Karte (falls Bezirke vorhanden) und eine stumme Karte mit Beschriftungsübungen aus diesen Kartendaten an." }));
+    const target = { r: "0" };
+    f.append(fSelect("Region", cfg.regions.map((r, i) => [String(i), r.name]), () => target.r, (v) => { target.r = v; }));
+    f.append(h("div", { class: "actions" }, [h("button", { class: "ebtn", type: "button", text: "Kartenblätter anlegen", onclick: () => {
+      if (!Object.keys(ds.layers).length) return;
+      const r = cfg.regions[Number(target.r)], ids = r.sheets.map((x) => x.id);
+      const kinds = Object.entries(ds.layers).map(([id, l]) => [id, l.kind]);
+      const all = kinds.map((k) => k[0]);
+      const has = (kind) => kinds.filter((k) => k[1] === kind).map((k) => k[0]);
+      const sets = [];
+      ["places", "rivers", "lakes", "peaks", "regions", "districts"].forEach((kind) => has(kind).forEach((id) => sets.push({ label: ds.layers[id].label || kind, layer: id })));
+      const base = slug(ds.name);
+      const push = (sh) => { sh.id = uniqueId(sh.id, ids); ids.push(sh.id); r.sheets.push(sh); };
+      push({ id: base + "-karte", label: ds.name + " – Karte", type: "vector", data: key, layers: all.filter((id) => ds.layers[id].kind !== "districts"), grid: { cols: 8, rows: 6 } });
+      if (has("districts").length) push({ id: base + "-politisch", label: ds.name + " – politisch", type: "vector", data: key, background: false, districtFill: true, layers: all, grid: { cols: 8, rows: 6 } });
+      push({ id: base + "-stumm", label: ds.name + " – stumm", type: "vector", data: key, blank: true, pins: false, layers: all, hiddenLayers: has("districts"), grid: { cols: 8, rows: 6 }, exercise: { sets } });
+      touch(true);
+      select({ t: "region", r: Number(target.r) });
+    } })]));
+    f.append(h("h3", { text: "Datensatz" }));
+    f.append(h("div", { class: "actions" }, [armed(h("button", { class: "ebtn danger small", type: "button", text: "Datensatz löschen" }), "Datensatz löschen", "Wirklich löschen?", async () => {
+      delete DATA[key]; delete files["data/" + key + ".js"]; await idbDel("data/" + key + ".js"); touch(true); select({ t: "general" });
+    })]));
+  }
+
   // ---- Regionen
   // Neue Regionen starten mit einer weltweiten Online-Karte (basemap.at zeigt nur Österreich)
   function newRegion(taken) {
@@ -374,8 +592,8 @@
     select({ t: "sheet", r: sel.r, s: r.sheets.length - 1 });
   }
   const TYPE_KEYS = {
-    vector: ["data", "layers", "hiddenLayers", "background", "districtFill", "blank", "exercise", "extraZoomLevels"],
-    image: ["src", "width", "height", "metersPerPixel", "extraZoomLevels", "bounds", "quizTolerance", "attribution", "exercise"],
+    vector: ["data", "layers", "hiddenLayers", "background", "backgroundImage", "districtFill", "blank", "exercise", "extraZoomLevels"],
+    image: ["src", "width", "height", "metersPerPixel", "extraZoomLevels", "bounds", "georef", "quizTolerance", "attribution", "exercise", "tiles"],
     tiles: ["url", "attribution", "subdomains", "center", "zoom", "minZoom", "maxZoom", "bounds", "fallbackUrl", "fallbackAttribution"],
     picture: ["src", "magnifier"]
   };
@@ -433,7 +651,18 @@
     const ds = DATA[s.data];
     if (!ds) return;
     f.append(h("h3", { text: "Darstellung" }));
-    if (ds.background) f.append(fCheck("Relief (Höhenschichten) im Hintergrund", () => s.background !== false, (v) => { if (v) delete s.background; else s.background = false; }));
+    if (ds.background && !s.backgroundImage) f.append(fCheck("Relief (Höhenschichten) im Hintergrund", () => s.background !== false, (v) => { if (v) delete s.background; else s.background = false; }));
+    f.append(fCheck("Eigenes Kartenbild als Hintergrund (z. B. Verlagskarte)", () => !!s.backgroundImage, (v) => {
+      if (v) s.backgroundImage = { opacity: 1, georef: { points: [] } }; else delete s.backgroundImage; renderForm();
+    }, "Das Bild liegt unter den Ebenen dieser Kartendaten. Über Passpunkte wird es passgenau eingepasst."));
+    if (s.backgroundImage) {
+      const bg = s.backgroundImage;
+      f.append(fImage("Hintergrundbild", bg, "src", { onImage: (w, hgt) => { bg.width = w; bg.height = hgt; renderForm(); } }));
+      const op = h("input", { type: "range", min: "0.2", max: "1", step: "0.05", value: String(bg.opacity || 1) });
+      op.addEventListener("input", () => { bg.opacity = Number(op.value); touch(); });
+      f.append(field("Deckkraft", op));
+      placeSection(f, bg, false);
+    }
     f.append(fCheck("Stumme Karte – ohne Beschriftungen", () => !!s.blank, (v) => { if (v) s.blank = true; else delete s.blank; }, "Beschriftungen lassen sich im Atlas als Lösung einblenden."));
     if (Object.values(ds.layers).some((l) => l.kind === "districts")) f.append(fCheck("Bezirke farbig füllen (politische Karte)", () => !!s.districtFill, (v) => { if (v) s.districtFill = true; else delete s.districtFill; }));
     f.append(h("h3", { text: "Ebenen" }));
@@ -480,15 +709,14 @@
   }
 
   function sheetImage(f, s) {
-    f.append(fImage("Kartenbild", s, "src", { onImage: (w, hgt) => { s.width = w; s.height = hgt; renderForm(); }, help: "PNG, JPG oder SVG. Breite und Höhe werden beim Hochladen automatisch übernommen." }));
+    f.append(fImage("Kartenbild", s, "src", { onImage: (w, hgt) => { s.width = w; s.height = hgt; delete s.tiles; renderForm(); }, help: "PNG, JPG oder SVG. Breite und Höhe werden beim Hochladen automatisch übernommen." }));
     f.append(h("div", { class: "grid2" }, [fText("Breite (px)", s, "width", { num: true, min: 1 }), fText("Höhe (px)", s, "height", { num: true, min: 1 })]));
     f.append(h("div", { class: "grid2" }, [
       fText("Meter pro Pixel", s, "metersPerPixel", { num: true, step: "any", help: "Für Strecken- und Flächenmessung." }),
       fText("Zusätzliche Zoomstufen", s, "extraZoomLevels", { num: true, min: 0, ph: "3" })]));
-    f.append(fCheck("Georeferenziert (Lage in Breite/Länge bekannt)", () => !!s.bounds, (v) => { if (v) s.bounds = [[47, 9.5], [49, 17]]; else delete s.bounds; renderForm(); },
-      "Dann gelten für Pins lat/lng statt x/y, und Online-Pins der Region passen auf dieses Blatt."));
-    if (s.bounds) boundsFields(f, s, "Bildränder (Süd, West, Nord, Ost)");
-    else f.append(fText("Quiz-Toleranz (px, optional)", s, "quizTolerance", { num: true, min: 1 }));
+    placeSection(f, s, true);
+    if (isPixelSheet(s)) f.append(fText("Quiz-Toleranz (px, optional)", s, "quizTolerance", { num: true, min: 1 }));
+    if (isPixelSheet(s)) tileSection(f, s);
 
     f.append(h("h3", { text: "Stumme Karte: Beschriftungsübung" }));
     f.append(h("p", { class: "lead", text: "Für ein unbeschriftetes Kartenbild: Die Namen der Pins werden an die richtige Stelle gezogen. Tipp: Unten „Pins der Region auf diesem Blatt zeigen“ ausschalten – die Pins bleiben dann unsichtbar, zählen aber für Übung und Quiz." }));
@@ -500,6 +728,211 @@
       f.append(field("Name der Übung", lab));
     }
   }
+  // ---- Große Kartenbilder in Kacheln zerlegen (nur Bilder ohne Passpunkte/Bildränder)
+  const TILE = 512;
+  function tileLevels(w, hgt) { return Math.max(0, Math.ceil(Math.log2(Math.max(w, hgt) / TILE))); }
+  // Alle Dateien einer Kachel-Pyramide (gleiche Regeln wie im Atlas und in tools/make_tiles.py)
+  function tilePaths(s) {
+    const t = s.tiles, out = [t.path + "/preview.jpg"], TS = t.size || TILE;
+    for (let k = 0; k <= t.levels; k++) {
+      const sc = Math.pow(2, k - t.levels), w = Math.ceil(s.width * sc), hgt = Math.ceil(s.height * sc);
+      for (let x = 0; x * TS < w; x++) for (let y = 0; y * TS < hgt; y++) {
+        const edge = (x + 1) * TS > w || (y + 1) * TS > hgt;
+        out.push(t.path + "/" + k + "/" + x + "/" + y + "." + (edge ? "png" : t.ext || "jpg"));
+      }
+    }
+    return out;
+  }
+  async function dropFiles(prefix) {
+    for (const p of Object.keys(files)) if (p.startsWith(prefix)) {
+      delete files[p];
+      if (objUrls[p]) { URL.revokeObjectURL(objUrls[p]); delete objUrls[p]; }
+      await idbDel(p);
+    }
+  }
+  async function makeTiles(s, progress) {
+    const blob = files[s.src];
+    if (!blob) throw new Error("Das Kartenbild muss hier im Editor hochgeladen worden sein.");
+    const bmp = await createImageBitmap(blob);
+    const W = bmp.width, H = bmp.height, K = tileLevels(W, H);
+    const reg = cfg.regions[sel.r] || {};
+    const base = "assets/uploads/tiles/" + slug((reg.id ? reg.id + "-" : "") + (s.id || "karte"));
+    await dropFiles(base + "/");
+    let total = 0;
+    for (let k = 0; k <= K; k++) total += Math.ceil(Math.ceil(W / Math.pow(2, K - k)) / TILE) * Math.ceil(Math.ceil(H / Math.pow(2, K - k)) / TILE);
+    const enc = (cv, type) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("Kachel konnte nicht erzeugt werden."))), type, 0.86));
+    const put = async (path, b) => { files[path] = b; await idbPut(path, b); };
+    let prev = bmp, done = 0, preview = null;
+    for (let k = K; k >= 0; k--) {
+      const sc = Math.pow(2, k - K), w = Math.ceil(W * sc), hgt = Math.ceil(H * sc);
+      let src = prev;
+      if (k < K) {   // jede Stufe halb so groß wie die vorige: gute Qualität bei wenig Speicher
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = hgt;
+        const cx = cv.getContext("2d"); cx.imageSmoothingQuality = "high";
+        cx.drawImage(prev, 0, 0, w, hgt);
+        src = cv;
+      }
+      if (!preview && Math.max(w, hgt) <= 2048) preview = src;
+      for (let x = 0; x * TILE < w; x++) for (let y = 0; y * TILE < hgt; y++) {
+        const tw = Math.min(TILE, w - x * TILE), th = Math.min(TILE, hgt - y * TILE), edge = tw < TILE || th < TILE;
+        const tc = document.createElement("canvas"); tc.width = TILE; tc.height = TILE;
+        const tx = tc.getContext("2d");
+        if (!edge) { tx.fillStyle = "#fff"; tx.fillRect(0, 0, TILE, TILE); }
+        tx.drawImage(src, x * TILE, y * TILE, tw, th, 0, 0, tw, th);
+        await put(base + "/" + k + "/" + x + "/" + y + "." + (edge ? "png" : "jpg"), await enc(tc, edge ? "image/png" : "image/jpeg"));
+        done++;
+        if (done % 8 === 0) { progress(done, total); await new Promise((r) => setTimeout(r)); }
+      }
+      if (prev !== bmp && prev !== preview) { prev.width = prev.height = 0; }
+      prev = src;
+    }
+    const pc = document.createElement("canvas"); pc.width = preview.width; pc.height = preview.height;
+    const px = pc.getContext("2d"); px.fillStyle = "#fff"; px.fillRect(0, 0, pc.width, pc.height); px.drawImage(preview, 0, 0);
+    await put(base + "/preview.jpg", await enc(pc, "image/jpeg"));
+    bmp.close();
+    s.tiles = { path: base, levels: K, size: TILE, original: s.src };
+    s.width = W; s.height = H; s.src = base + "/preview.jpg";
+    progress(total, total);
+  }
+  function tileSection(f, s) {
+    f.append(h("h3", { text: "Große Kartenbilder: Kacheln" }));
+    if (s.tiles) {
+      f.append(h("p", { class: "note ok", text: "Dieses Kartenbild ist in Kacheln zerlegt (" + (s.tiles.levels + 1) + " Zoomstufen, " + (tilePaths(s).length - 1) + " Kacheln). Der Atlas lädt nur die Ausschnitte, die gerade zu sehen sind; „Kartenbild“ oben ist ein kleines Vorschaubild." }));
+      f.append(h("div", { class: "actions" }, [armed(h("button", { class: "ebtn small ghost", type: "button", text: "Kacheln entfernen" }), "Kacheln entfernen", "Wirklich entfernen?", async () => {
+        const orig = s.tiles.original, path = s.tiles.path;
+        delete s.tiles;
+        if (orig && files[orig]) s.src = orig;
+        await dropFiles(path + "/");
+        touch(true); renderForm();
+      })]));
+      return;
+    }
+    const big = Math.max(s.width || 0, s.height || 0);
+    f.append(h("p", { class: "lead", text: "Sehr große Kartenbilder (ab etwa 4000 Pixel Kantenlänge) laden schneller und bleiben beim Zoomen scharf, wenn sie in Kacheln von 512 × 512 Pixel zerlegt werden – wie bei Online-Karten. Das geschieht hier im Browser." + (big ? " Dieses Bild: " + s.width + " × " + s.height + " Pixel." : "") }));
+    if (!s.src || !files[s.src]) {
+      f.append(h("p", { class: "note", text: "Möglich für Kartenbilder, die hier hochgeladen wurden. Für Bilder über ca. 15 000 Pixel gibt es das Programm tools/make_tiles.py (siehe Anleitung)." }));
+      return;
+    }
+    if (big <= 2048) { f.append(h("p", { class: "note", text: "Für dieses Bild nicht nötig – es ist klein genug." })); return; }
+    const prog = h("p", { class: "note", hidden: true });
+    const btn = h("button", { class: "ebtn", type: "button", text: "In Kacheln zerlegen", onclick: async () => {
+      btn.disabled = true; prog.hidden = false; prog.className = "note"; prog.textContent = "Kacheln werden erzeugt …";
+      try {
+        await makeTiles(s, (d, t) => { prog.textContent = "Kacheln werden erzeugt … " + d + " von " + t; });
+        touch(true); renderForm();
+      } catch (e) {
+        prog.className = "note warn"; prog.textContent = "Das hat nicht geklappt: " + e.message + " Bei sehr großen Bildern reicht der Speicher des Browsers manchmal nicht – dann tools/make_tiles.py verwenden.";
+        btn.disabled = false;
+      }
+    } });
+    f.append(h("div", { class: "actions" }, [btn]), prog);
+  }
+
+  // ---- Lage eines eigenen Bildes: ohne (Pixel) / Passpunkte / Bildränder
+  function knownPlaces() {
+    const out = [];
+    Object.keys(DATA).forEach((k) => {
+      const ds = DATA[k];
+      Object.values(ds.layers || {}).forEach((l) => {
+        if (!["places", "peaks"].includes(l.kind)) return;
+        l.data.features.forEach((ft) => {
+          if (ft.geometry.type !== "Point" || !ft.properties.name) return;
+          out.push({ label: ft.properties.name + " (" + (ds.name || k) + ")", name: ft.properties.name, lat: ft.geometry.coordinates[1], lng: ft.geometry.coordinates[0] });
+        });
+      });
+    });
+    cfg.regions.forEach((r) => (r.pins || []).forEach((p) => { if (typeof p.lat === "number") out.push({ label: p.name + " (Pin, " + r.name + ")", name: p.name, lat: p.lat, lng: p.lng }); }));
+    return out;
+  }
+  function placeSection(f, o, isSheet) {
+    f.append(h("h3", { text: "Lage auf der Karte" }));
+    const mode = o.georef ? "georef" : o.bounds ? "bounds" : "pixel";
+    const opts = (isSheet ? [["pixel", "Ohne – Positionen in Pixeln (x/y)"]] : []).concat([["georef", "Passpunkte – passgenau einpassen (empfohlen)"], ["bounds", "Bildränder – nur für Bilder in Web-Mercator"]]);
+    f.append(fSelect("Wie liegt das Bild auf der Erde?", opts, () => mode, (v) => {
+      delete o.georef; delete o.bounds;
+      if (v === "georef") o.georef = { points: [] };
+      if (v === "bounds") o.bounds = [[47, 9.5], [49, 17]];
+      renderForm();
+    }, isSheet ? "Mit Passpunkten oder Bildrändern gelten für Pins Breite/Länge – dieselben Pins wie auf den anderen Karten der Region; Messen und Quiz rechnen in km." : null));
+    if (o.bounds) { boundsFields(f, o, "Bildränder (Süd, West, Nord, Ost)"); return; }
+    if (!o.georef) return;
+    f.append(h("p", { class: "lead", text: "Wähle mindestens 3, besser 5–8 Orte, die weit über die Karte verteilt sind (auch in den Ecken). Für jeden Ort: Name aus der Liste wählen (oder Breite/Länge eintragen) und mit „Im Bild“ die Stelle im Kartenbild anklicken." }));
+    const places = knownPlaces();
+    const dl = h("datalist", { id: "known-places" }, places.map((pl) => h("option", { value: pl.label })));
+    f.append(dl);
+    const pts = o.georef.points;
+    const table = h("div", { class: "gcp" });
+    const quality = h("div", { class: "note" });
+    function updateQuality() {
+      const fit = window.AtlasGeoref ? window.AtlasGeoref.fit(pts) : null;
+      const usable = window.AtlasGeoref ? window.AtlasGeoref.usable(pts) : [];
+      table.querySelectorAll(".gcp-res").forEach((el, i) => {
+        const k = usable.indexOf(pts[i]);
+        el.textContent = "Abweichung: " + (fit && k >= 0 ? fit.residualsKm[k].toLocaleString("de-AT", { maximumFractionDigits: 2 }) + " km" : "– (Punkt unvollständig oder noch zu wenige Punkte)");
+      });
+      if (!fit) {
+        quality.className = "note warn";
+        quality.textContent = usable.length + " vollständige Passpunkte – mindestens 3 nötig (nicht alle auf einer Linie). Bis dahin wird das Bild ohne Lage angezeigt.";
+        return;
+      }
+      const good = fit.rmsKm < 0.5, ok = fit.rmsKm < 2;
+      quality.className = "note " + (good ? "ok" : ok ? "" : "warn");
+      quality.textContent = fit.count + " Passpunkte · mittlere Abweichung " + fit.rmsKm.toLocaleString("de-AT", { maximumFractionDigits: 2 }) + " km, größte " + fit.maxKm.toLocaleString("de-AT", { maximumFractionDigits: 2 }) + " km – " +
+        (good ? "sehr gut." : ok ? "brauchbar. Mehr Punkte an den Rändern verbessern das Ergebnis." : "zu ungenau. Prüfe den Punkt mit der größten Abweichung (falscher Ort oder falsch angeklickt?).");
+    }
+    function row(pt, i) {
+      const name = h("input", { type: "text", value: pt.name || "", list: "known-places", placeholder: "Ort, z. B. Linz" });
+      name.addEventListener("change", () => {
+        const hit = places.find((pl) => pl.label === name.value) || places.find((pl) => pl.name === name.value);
+        if (hit) { pt.name = hit.name; pt.lat = hit.lat; pt.lng = hit.lng; name.value = hit.name; lat.value = hit.lat; lng.value = hit.lng; }
+        else pt.name = name.value;
+        touch(); updateQuality();
+      });
+      const num = (key, ph) => { const inp = h("input", { type: "number", step: "any", placeholder: ph }); inp.value = pt[key] === undefined ? "" : pt[key]; inp.addEventListener("input", () => { setOpt(pt, key, inp.value === "" ? "" : Number(inp.value)); touch(); updateQuality(); }); return inp; };
+      const lat = num("lat", "Breite"), lng = num("lng", "Länge");
+      const xy = h("span", { class: "gcp-xy", text: typeof pt.x === "number" ? pt.x + " / " + pt.y : "noch nicht gesetzt" });
+      const pick = h("button", { class: "ebtn small", type: "button", text: "Im Bild", onclick: () => {
+        if (!o.src || !o.width) { quality.className = "note warn"; quality.textContent = "Bitte zuerst das Kartenbild hochladen."; return; }
+        openImagePicker(o, i, (x, y) => { pt.x = x; pt.y = y; xy.textContent = x + " / " + y; touch(); updateQuality(); });
+      } });
+      const del = h("button", { class: "ibtn", type: "button", text: "✕", title: "Passpunkt entfernen", onclick: () => { pts.splice(i, 1); touch(); renderForm(); } });
+      return h("div", { class: "gcp-row" }, [name, lat, lng, h("div", { class: "gcp-pick" }, [pick, xy]), h("span", { class: "gcp-res", text: "–" }), del]);
+    }
+    table.append(h("div", { class: "gcp-row gcp-head" }, ["Ort", "Breite", "Länge", "Stelle im Bild (x / y)", "Abweichung", ""].map((t) => h("span", { text: t }))));
+    pts.forEach((pt, i) => table.append(row(pt, i)));
+    f.append(table);
+    f.append(h("div", { class: "actions" }, [h("button", { class: "ebtn small ghost", type: "button", text: "+ Passpunkt", onclick: () => { pts.push({}); touch(); renderForm(); } })]));
+    f.append(quality);
+    updateQuality();
+  }
+
+  // Fenster zum Anklicken einer Stelle im eigenen Kartenbild (mit Zoom)
+  function openImagePicker(o, idx, done) {
+    const pts = o.georef.points, pt = pts[idx];
+    const box = h("div", { class: "picker", role: "dialog", "aria-label": "Passpunkt im Bild setzen" });
+    const mapEl = h("div", { class: "picker-map" });
+    const close = () => { map.remove(); box.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    box.append(h("div", { class: "picker-head" }, [
+      h("strong", { text: "Klicke im Bild auf „" + (pt.name || "Passpunkt " + (idx + 1)) + "“" }),
+      h("span", { text: "Mausrad zoomt · Esc bricht ab" }),
+      h("button", { class: "ebtn small ghost", type: "button", text: "Abbrechen", onclick: close })]), mapEl);
+    document.body.append(box);
+    document.addEventListener("keydown", onKey);
+    const map = L.map(mapEl, { crs: L.CRS.Simple, zoomSnap: 0.25, minZoom: -6, attributionControl: false });
+    const b = L.latLngBounds([-o.height, 0], [0, o.width]);   // lat = -y, lng = x
+    L.imageOverlay(resolve(o.src), b).addTo(map);
+    map.fitBounds(b);
+    map.setMaxZoom(map.getZoom() + 5);
+    pts.forEach((q, j) => {
+      if (typeof q.x !== "number") return;
+      L.circleMarker([-q.y, q.x], { radius: 6, color: "#fff", weight: 2, fillColor: j === idx ? "#c0272d" : "#1f5f99", fillOpacity: 1 })
+        .bindTooltip(q.name || "Punkt " + (j + 1), { permanent: true, direction: "right" }).addTo(map);
+    });
+    map.getContainer().style.cursor = "crosshair";
+    map.on("click", (e) => { done(Math.round(e.latlng.lng), Math.round(-e.latlng.lat)); close(); });
+  }
+
   function boundsFields(f, s, label) {
     const b = s.bounds;
     const num = (i, j, ph) => { const inp = h("input", { type: "number", step: "any", placeholder: ph }); inp.value = b[i][j]; inp.addEventListener("input", () => { b[i][j] = Number(inp.value); touch(); }); return inp; };
@@ -681,14 +1114,14 @@
     const set = new Set();
     const add = (p) => { if (p && !/^(https?:|data:|blob:)/.test(p)) set.add(p); };
     cfg.regions.forEach((r) => {
-      r.sheets.forEach((s) => { add(s.src); add(s.thumb); if (s.type === "vector" && DATA[s.data] && DATA[s.data].background) add(DATA[s.data].background.src); });
+      r.sheets.forEach((s) => { add(s.src); add(s.thumb); if (s.tiles && s.width && s.height) tilePaths(s).forEach(add); if (s.backgroundImage) add(s.backgroundImage.src); if (s.type === "vector" && DATA[s.data] && DATA[s.data].background) add(DATA[s.data].background.src); });
       (r.pins || []).forEach((p) => add(p.image));
     });
     return Array.from(set);
   }
   const CORE = ["index.html", "editor.html", "anleitung.html", "README.md",
     "assets/anleitung/editor-ueberblick.jpg", "assets/anleitung/pin-formular.jpg", "assets/anleitung/online-karte.jpg", "assets/anleitung/eigene-bildkarte.jpg",
-    "assets/anleitung/stumme-karte.jpg", "assets/anleitung/uebung-eigenes-bild.jpg", "assets/anleitung/export.jpg", "css/atlas.css", "css/editor.css", "js/atlas.js", "js/editor.js",
+    "assets/anleitung/stumme-karte.jpg", "assets/anleitung/uebung-eigenes-bild.jpg", "assets/anleitung/export.jpg", "assets/anleitung/passpunkte.jpg", "assets/anleitung/kartendaten-import.jpg", "css/atlas.css", "css/editor.css", "js/atlas.js", "js/editor.js", "js/georef.js",
     "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "vendor/leaflet/LICENSE", "vendor/leaflet/images/layers.png", "vendor/leaflet/images/layers-2x.png",
     "vendor/leaflet/images/marker-icon.png", "vendor/leaflet/images/marker-icon-2x.png", "vendor/leaflet/images/marker-shadow.png",
     "vendor/jszip/jszip.min.js", "vendor/jszip/LICENSE.markdown"];

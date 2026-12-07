@@ -140,12 +140,12 @@
           <tr><td><strong>Online-Karte</strong></td><td>Topografische Karte oder Luftbild aus dem Internet, ohne eigenes Kartenmaterial</td><td>weltweit (OpenStreetMap, OpenTopoMap) bzw. Österreich (basemap.at)</td></tr>
           <tr><td><strong>Eigene Karte als Bild</strong></td><td>Eingescannte oder selbst gezeichnete Karten, Themenkarten, historische Karten, <strong>stumme Karten</strong></td><td>beliebig</td></tr>
           <tr><td><strong>Bild mit Lupe</strong></td><td>Detailbilder, z. B. Stadtplanausschnitt, Schaubild</td><td>beliebig</td></tr>
-          <tr><td><strong>Vektorkarte</strong></td><td>Karte mit Ebenen (Grenzen, Flüsse, Städte …), automatisch stumm schaltbar</td><td><strong>derzeit Niederösterreich und Salzburg</strong> (weitere Bundesländer auf Anfrage erzeugbar)</td></tr>
+          <tr><td><strong>Vektorkarte</strong></td><td>Karte mit Ebenen (Grenzen, Flüsse, Städte …), automatisch stumm schaltbar</td><td><strong>mitgeliefert: Niederösterreich, Oberösterreich, Salzburg</strong>; eigene Vektordaten (GeoJSON, z. B. vom Verlag) im Editor importierbar</td></tr>
         </tbody>
       </table></div>
       <div class="box warn">
         <strong>Grenze des Editors</strong>
-        <p>Vektorkarten (wie die physische, politische und stumme Karte von Niederösterreich und Salzburg) beruhen auf aufbereiteten Geodaten. Für ein weiteres Bundesland muss diese Datei einmalig technisch erzeugt werden – mit dem Skript <code>tools/build_region_data.py</code> und einer Einstellungsdatei, in der z. B. die Orte, Flüsse und Berge festgelegt sind (Python, technische Kenntnisse nötig; Details in der README). Das geht nicht im Editor. Für Gebiete ohne Vektordaten verwendest du Online-Karten und eigene Kartenbilder – damit funktionieren Pins, Quiz und Beschriftungsübungen genauso, nur ohne Ebenen und ohne automatische stumme Karte.</p>
+        <p>Vektorkarten (wie die physische, politische und stumme Karte von Niederösterreich, Oberösterreich und Salzburg) beruhen auf aufbereiteten Geodaten. Wenn du solche Daten hast (z. B. Shapefiles oder GeoJSON vom Verlag oder aus QGIS), importierst du sie im Editor (<a href="#kartendaten">Kapitel 9.7</a>). Die mitgelieferten Bundesländer wurden zusätzlich mit Relief und automatisch berechneten Flüssen erzeugt – das geht nur mit dem Skript <code>tools/build_region_data.py</code> (Python, technische Kenntnisse nötig; Details in der README). Ohne Vektordaten verwendest du Online-Karten und eigene Kartenbilder – damit funktionieren Pins, Quiz und Beschriftungsübungen genauso, nur ohne Ebenen und ohne automatische stumme Karte.</p>
       </div>
 
       <h2 id="voraussetzungen">2. Was du brauchst</h2>
@@ -168,7 +168,7 @@
       <div class="table-wrap"><table>
         <thead><tr><th>Bild</th><th>Format</th><th>Größe</th><th>Hinweis</th></tr></thead>
         <tbody>
-          <tr><td>Kartenbild (eigene Karte, stumme Karte)</td><td>JPG, PNG oder SVG</td><td>3000–6000 px an der langen Seite, möglichst unter 5 MB</td><td>Je größer, desto schärfer beim Hineinzoomen. Stumme Karten am besten PNG oder SVG.</td></tr>
+          <tr><td>Kartenbild (eigene Karte, stumme Karte)</td><td>JPG, PNG oder SVG</td><td>3000–6000 px an der langen Seite, möglichst unter 5 MB</td><td>Je größer, desto schärfer beim Hineinzoomen. Stumme Karten am besten PNG oder SVG. Ab etwa 4000 px lohnt sich das Zerlegen in Kacheln (<a href="#kacheln">Kapitel 9.6</a>) – dann sind auch 10 000 px und mehr kein Problem.</td></tr>
           <tr><td>Foto im Pin</td><td>JPG</td><td>ca. 1200 × 800 px, unter 500 KB</td><td>Querformat 3 : 2; das Bild wird in diesem Format angezeigt und lässt sich vergrößern.</td></tr>
           <tr><td>Bild mit Lupe</td><td>JPG oder PNG</td><td>ca. 2000–3000 px</td><td>Die Lupe vergrößert das Bild 2,5-fach (einstellbar).</td></tr>
           <tr><td>Vorschaubild (optional)</td><td>JPG, PNG, SVG</td><td>ca. 300 × 200 px</td><td>Ohne eigenes Vorschaubild wird das Kartenbild verwendet.</td></tr>
@@ -236,7 +236,7 @@
       <h2 id="projekt">6. Projekt beginnen</h2>
       <p>Du hast zwei Möglichkeiten:</p>
       <ul>
-        <li><strong>Vorlage anpassen</strong>: Der Editor startet mit dem Beispiel-Atlas (Niederösterreich und Oberösterreich). Du kannst ihn erweitern, Pins ändern oder Regionen löschen.</li>
+        <li><strong>Vorlage anpassen</strong>: Der Editor startet mit dem Beispiel-Atlas (Niederösterreich, Oberösterreich und Salzburg). Du kannst ihn erweitern, Pins ändern oder Regionen löschen.</li>
         <li><strong>Neu anfangen</strong>: <span class="ui">Prüfen &amp; Exportieren</span> → <span class="ui">Neues leeres Projekt</span> (zweimal klicken). Du bekommst eine Region „Neue Region“ mit einer weltweiten Online-Karte und den drei Standard-Kategorien. Hochgeladene Bilder des bisherigen Entwurfs werden dabei entfernt.</li>
       </ul>
       <p>Wenn du den Beispiel-Atlas später wieder brauchst: <span class="ui">Entwurf verwerfen</span> lädt den Stand aus dem Atlas-Ordner.</p>
@@ -294,14 +294,36 @@
         <li><span class="ui">Zusätzliche Zoomstufen</span> (Standard 3) bestimmt, wie weit man hineinzoomen darf.</li>
         <li>Optional <span class="ui">Planquadrate (Raster) anzeigen</span> mit der gewünschten Zahl an Spalten und Zeilen.</li>
       </ol>
-      <h4>Georeferenziert – brauche ich das?</h4>
-      <p>Normalerweise nicht. Pins auf eigenen Bildkarten haben <strong>x/y-Positionen in Pixeln</strong> und werden direkt im Bild gesetzt. Wenn deine Karte aber genau in der „Web-Mercator“-Projektion vorliegt (z. B. ein Export aus QGIS oder ein Screenshot aus einer Online-Karte) und du die Koordinaten der Bildränder kennst, kannst du <span class="ui">Georeferenziert</span> einschalten und Süd/West/Nord/Ost eintragen. Dann gelten dieselben Pins (Breite/Länge) wie auf den Online-Karten der Region. Bei anderen Projektionen (viele Atlaskarten) verschieben sich Orte dabei – dann lieber ohne Georeferenz arbeiten.</p>
+      <h4 id="passpunkte">Lage auf der Erde: ohne, mit Passpunkten oder mit Bildrändern</h4>
+      <p>Unter <span class="ui">Wie liegt das Bild auf der Erde?</span> gibt es drei Möglichkeiten:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Einstellung</th><th>Pins</th><th>Wann?</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Ohne – Positionen in Pixeln</strong></td><td>eigene Pins mit x/y, nur für dieses Bild</td><td>Schemakarten, Zeichnungen, Karten ohne Ortsbezug</td></tr>
+          <tr><td><strong>Passpunkte</strong> (empfohlen für Verlagskarten)</td><td>dieselben Pins (Breite/Länge) wie auf allen anderen Karten der Region</td><td>jede echte Landkarte, auch gedreht oder in anderer Projektion (z. B. Lambert)</td></tr>
+          <tr><td><strong>Bildränder</strong></td><td>wie Passpunkte</td><td>nur, wenn das Bild genau nach Norden ausgerichtet und in Web-Mercator ist (z. B. QGIS-Export) und du Süd/West/Nord/Ost kennst</td></tr>
+        </tbody>
+      </table></div>
+      <figure>
+        <img src="assets/anleitung/passpunkte.jpg" width="1440" height="900" alt="Editor mit vier Passpunkten (Schärding, Freistadt, Kirchdorf, Braunau), jeweils mit Abweichung 0,01 bis 0,03 km; rechts die eingepasste, leicht gedrehte Verlagskarte mit den Pins der Region">
+        <figcaption>Passpunkte: vier Orte genügen – die Karte wird gedreht und entzerrt, alle Pins der Region liegen richtig.</figcaption>
+      </figure>
+      <p><strong>So setzt du Passpunkte:</strong></p>
+      <ol class="steps">
+        <li>Bei <span class="ui">Wie liegt das Bild auf der Erde?</span> „Passpunkte“ wählen.</li>
+        <li><span class="ui">+ Passpunkt</span> klicken und im Namensfeld einen Ort eintippen. Die Liste schlägt Orte und Berge aus den Kartendaten sowie die Pins der Region vor; Breite und Länge werden dann automatisch eingetragen. Für andere Orte trägst du Breite/Länge selbst ein (z. B. aus einem Kartendienst: Rechtsklick auf den Ort).</li>
+        <li><span class="ui">Im Bild</span> klicken: Das Kartenbild öffnet sich groß. Hineinzoomen und genau auf den Ort klicken (Ortssignatur, Kirchturm, Brücke, Gipfel).</li>
+        <li>Mindestens <strong>3, besser 4–6 Passpunkte</strong> setzen – möglichst <strong>weit verteilt</strong> (nahe den Ecken und einer in der Mitte), nicht alle auf einer Linie.</li>
+        <li>Unter den Punkten steht die <strong>Abweichung</strong>: unter 0,5 km sehr gut, bis 2 km brauchbar. Ist ein einzelner Punkt viel schlechter als die anderen, ist er vermutlich falsch angeklickt – neu setzen oder löschen.</li>
+      </ol>
+      <div class="box tip"><strong>Was die Passpunkte leisten</strong><p>Aus den Punkten berechnet der Atlas, wie das Bild verschoben, gedreht, vergrößert und leicht verzerrt werden muss, damit es auf die Erdkugel passt. So liegen dieselben Pins auf der Verlagskarte, der Online-Karte und der Vektorkarte an derselben Stelle; Messen und Quiz rechnen in Kilometern. Stark gekrümmte Projektionen großer Gebiete (ganz Europa, Weltkarten) lassen sich so nur ungefähr einpassen – dort lieber „Ohne“ verwenden.</p></div>
 
       <h3>9.3 Bild mit Lupe</h3>
       <p>Für Detailbilder ohne Zoom, z. B. einen Stadtplanausschnitt: Bild hochladen und die <span class="ui">Lupen-Vergrößerung</span> wählen (Standard 2,5). Auf diesem Blatt gibt es keine Pins und kein Quiz.</p>
 
-      <h3>9.4 Vektorkarte (Niederösterreich, Salzburg)</h3>
-      <p>Für Niederösterreich und Salzburg sind Kartendaten enthalten; bei <span class="ui">Kartendaten</span> wählst du das Gebiet. Einstellbar sind: <span class="ui">Relief</span> im Hintergrund, <span class="ui">Stumme Karte</span>, <span class="ui">Bezirke farbig füllen</span> (politische Karte) und welche <span class="ui">Ebenen</span> verwendet werden – links anhaken zum Verwenden, rechts „ausgeblendet“ für Ebenen, die man im Atlas erst über den Ebenen-Knopf einblendet. Die Legende entsteht automatisch.</p>
+      <h3>9.4 Vektorkarte (Niederösterreich, Oberösterreich, Salzburg, eigene Daten)</h3>
+      <p>Für Niederösterreich, Oberösterreich und Salzburg sind Kartendaten enthalten, dazu kommen deine eigenen importierten Daten (<a href="#kartendaten">Kapitel 9.7</a>); bei <span class="ui">Kartendaten</span> wählst du das Gebiet. Einstellbar sind: <span class="ui">Relief</span> im Hintergrund, <span class="ui">Stumme Karte</span>, <span class="ui">Bezirke farbig füllen</span> (politische Karte) und welche <span class="ui">Ebenen</span> verwendet werden – links anhaken zum Verwenden, rechts „ausgeblendet“ für Ebenen, die man im Atlas erst über den Ebenen-Knopf einblendet. Die Legende entsteht automatisch.</p>
+      <p><strong>Eigenes Kartenbild als Hintergrund:</strong> Statt des mitgelieferten Reliefs kann eine eigene Karte (z. B. eine unbeschriftete Verlagskarte) unter den Ebenen liegen. Haken setzen, Bild hochladen und mit Passpunkten einpassen (<a href="#passpunkte">wie bei 9.2</a>). Flüsse, Orte und Grenzen der Vektordaten liegen dann darüber; für eine stumme Karte werden nur deren Namen ausgeblendet.</p>
 
       <h3>9.5 Für alle Kartenblätter</h3>
       <ul>
@@ -310,6 +332,33 @@
         <li><span class="ui">Legende</span>: mit <span class="ui">+ Legendeneintrag</span> Symbole (Fläche, Linie, Grenze, Stadt, Berg, Straße …) mit Farbe und Beschriftung anlegen, oder „Hinweistext“ für einen Satz wie „Quelle: …“.</li>
         <li><span class="ui">Duplizieren</span> kopiert ein Blatt, z. B. als Ausgangspunkt für eine Variante.</li>
       </ul>
+
+      <h3 id="kacheln">9.6 Große Kartenbilder in Kacheln zerlegen</h3>
+      <p>Ein Kartenbild mit 8000 × 6000 Pixel ist schnell 20 MB groß – das dauert auf Tablets lange und kann den Browser bremsen. Online-Karten lösen das mit <strong>Kacheln</strong>: Das Bild wird in viele kleine Quadrate (512 × 512 Pixel) und mehrere Zoomstufen zerlegt; der Atlas lädt nur, was gerade zu sehen ist.</p>
+      <ol class="steps">
+        <li>Kartenbild wie gewohnt hochladen (Art „Eigene Karte als Bild“, Lage „Ohne – Positionen in Pixeln“).</li>
+        <li>Im Abschnitt <span class="ui">Große Kartenbilder: Kacheln</span> auf <span class="ui">In Kacheln zerlegen</span> klicken. Das dauert wenige Sekunden (6000 px: etwa 2 Sekunden).</li>
+        <li>Fertig: Das Feld <span class="ui">Kartenbild</span> zeigt jetzt ein kleines Vorschaubild, die Kacheln liegen unter <code>assets/uploads/tiles/</code> und kommen beim Export automatisch mit. Pins, Raster, Quiz und Übungen funktionieren unverändert.</li>
+      </ol>
+      <p>Mit <span class="ui">Kacheln entfernen</span> kehrst du zum ursprünglichen Bild zurück. Kacheln gibt es für Bilder ohne Passpunkte; bei Passpunkten wird das Bild als Ganzes eingepasst.</p>
+      <div class="box tip"><strong>Riesige Karten (über ca. 15 000 Pixel)</strong><p>Dafür reicht der Speicher des Browsers oft nicht. Dann zerlegt das Programm <code>tools/make_tiles.py</code> das Bild (Python 3 mit Pillow): <code>python3 tools/make_tiles.py karte.tif assets/maps/tiles/meine-karte</code>. Es gibt am Ende den passenden Eintrag für das Kartenblatt aus, den du (oder die Technik) in <code>config/atlas-config.js</code> einfügt; danach ist das Blatt im Editor wie jedes andere bearbeitbar.</p></div>
+
+      <h3 id="kartendaten">9.7 Eigene Vektordaten importieren (GeoJSON, Shapefile)</h3>
+      <p>Hast du Landkarten nicht als Bild, sondern als <strong>Geodaten</strong> (Grenzen, Bezirke, Flüsse, Orte als Shapefile oder GeoJSON, z. B. vom Verlag oder aus einem Open-Data-Portal), entsteht daraus im Editor ein Kartendatensatz wie Niederösterreich – mit Ebenen, politischer und stummer Karte und Beschriftungsübungen.</p>
+      <figure>
+        <img src="assets/anleitung/kartendaten-import.jpg" width="1440" height="900" alt="Editor mit einem eigenen Kartendatensatz „Testland“ mit fünf Ebenen: Landesgrenze, Bezirke, Flüsse, Orte, Berge; darunter das Formular „Ebene hinzufügen“">
+        <figcaption>Eigene Kartendaten: je Ebene eine GeoJSON-Datei.</figcaption>
+      </figure>
+      <p><strong>Was du brauchst:</strong> je Ebene eine <strong>GeoJSON-Datei in Längen-/Breitengraden (WGS 84, EPSG:4326)</strong>. Shapefiles (<code>.shp</code> mit <code>.dbf</code>, <code>.shx</code>, <code>.prj</code>) und andere Formate wandelst du mit dem kostenlosen Programm <a href="https://qgis.org" target="_blank" rel="noopener">QGIS</a> um: Datei in QGIS öffnen → Rechtsklick auf die Ebene → <em>Exportieren → Objekte speichern als …</em> → Format „GeoJSON“, KBS „EPSG:4326 – WGS 84“. Österreichische Daten liegen oft in Lambert (EPSG:31287) oder Gauß-Krüger vor – der Editor erkennt das und weist darauf hin.</p>
+      <ol class="steps">
+        <li>Links bei <span class="ui">Kartendaten</span> auf <span class="ui">+ Import</span> klicken, einen Namen eingeben und <span class="ui">Datensatz anlegen</span>.</li>
+        <li>Für jede Ebene: <span class="ui">Art der Ebene</span> wählen (Landesgrenze, Bezirke, Seen, Flüsse, Orte, Berge, Landschaftsnamen, Nachbarnamen, Umgebung), eine <span class="ui">Bezeichnung</span> eintragen, <span class="ui">GeoJSON-Datei wählen …</span></li>
+        <li>Die <strong>Felder zuordnen</strong>: welches Feld der Datei den Namen enthält; bei Orten optional die Bedeutung (1 = Ort … 4 = Hauptstadt), bei Bergen die Höhe. Dann <span class="ui">Ebene übernehmen</span>.</li>
+        <li>Unter <span class="ui">Kartenblätter anlegen</span> die Region wählen: Der Editor legt eine Karte, eine politische Karte (wenn Bezirke vorhanden sind) und eine stumme Karte mit Beschriftungsübungen für jede Ebene an. Die Blätter passt du danach wie jede Vektorkarte an.</li>
+        <li>Optional ein <span class="ui">Hintergrundbild</span> (z. B. Relief der Verlagskarte) mit Passpunkten einpassen.</li>
+      </ol>
+      <div class="box tip"><strong>Tipps</strong><p>Grob vereinfachte Daten genügen und laden schneller (in QGIS: <em>Vektor → Geometrie-Werkzeuge → Vereinfachen</em>, Toleranz z. B. 0,001°). Bezirke werden automatisch so eingefärbt, dass Nachbarn verschiedene Farben haben. Der Datensatz wird mit exportiert (<code>data/&lt;name&gt;.js</code>) und ist auch nach dem Neuladen des Editors wieder da.</p></div>
+      <div class="box warn"><strong>Vektorgrafiken (Illustrator, PDF, SVG) sind keine Geodaten</strong><p>Eine Verlagskarte als Illustrator- oder PDF-Datei enthält zwar Linien, aber keine Koordinaten. Solche Karten exportierst du als großes PNG oder JPG und bindest sie als Bild ein – mit Passpunkten (<a href="#passpunkte">9.2</a>) und bei Bedarf in Kacheln (<a href="#kacheln">9.6</a>). Nur wenn der Verlag die Karte in einem GIS (z. B. ArcGIS, QGIS) erstellt hat, gibt es echte Geodaten für den Import.</p></div>
 
       <h2 id="pins">10. Pins: Orte, Texte, Bilder</h2>
       <figure class="narrow">
@@ -363,7 +412,7 @@
       </ol>
       <div class="box tip"><strong>Mehrere Übungen</strong><p>Pro Bildkarte gibt es eine Übung mit allen Pins dieser Karte. Für getrennte Übungen (z. B. „Hauptstädte“ und „Flüsse“) legst du mehrere stumme Kartenblätter an und schränkst die Pins mit <span class="ui">Nur auf diesen Kartenblättern zeigen</span> auf das jeweilige Blatt ein.</p></div>
 
-      <h3>Variante B: Vektorkarte (Niederösterreich, Salzburg)</h3>
+      <h3>Variante B: Vektorkarte (Niederösterreich, Oberösterreich, Salzburg, eigene Daten)</h3>
       <figure>
         <img src="assets/anleitung/stumme-karte.jpg" width="1440" height="860" alt="Kartenblatt Stumme Karte mit fünf Übungen: Städte, Flüsse, Berge, Landschaften, Bezirke; rechts die laufende Übung">
         <figcaption>Vektorkarte: Übungen aus Städten, Flüssen, Bergen, Landschaften und Bezirken.</figcaption>
@@ -443,7 +492,13 @@
         <dt>Der Pin landet auf der falschen Karte</dt>
         <dd>Vor dem Setzen das richtige Kartenblatt in der Vorschau anzeigen. Eigene Bildkarten brauchen x/y, Online-Karten Breite/Länge (<a href="#pins">Kapitel 10</a>).</dd>
         <dt>Ich möchte eine Vektorkarte für ein anderes Bundesland</dt>
-        <dd>Die Kartendaten müssen einmalig mit dem Skript <code>tools/build_region_data.py</code> und einer Einstellungsdatei erzeugt werden (Python, technische Kenntnisse nötig; Anleitung in der README). Bis dahin: Online-Karte plus eigene stumme Bildkarte verwenden.</dd>
+        <dd>Mit eigenen Geodaten (GeoJSON/Shapefile): im Editor importieren (<a href="#kartendaten">Kapitel 9.7</a>). Mit Relief und berechneten Flüssen wie bei den mitgelieferten Ländern: Skript <code>tools/build_region_data.py</code> (Python, Anleitung in der README).</dd>
+        <dt>„Die Koordinaten sind keine Längen-/Breitengrade“</dt>
+        <dd>Die GeoJSON-Datei ist in Metern (z. B. Lambert/EPSG:31287). In QGIS mit KBS „EPSG:4326 – WGS 84“ neu exportieren (<a href="#kartendaten">Kapitel 9.7</a>).</dd>
+        <dt>Die Pins liegen auf der Verlagskarte daneben</dt>
+        <dd>Passpunkte prüfen: Ein Punkt mit deutlich größerer Abweichung als die anderen ist meist falsch angeklickt. Punkte weiter über die Karte verteilen und einen fünften oder sechsten hinzufügen (<a href="#passpunkte">Kapitel 9.2</a>).</dd>
+        <dt>„In Kacheln zerlegen“ bricht ab</dt>
+        <dd>Das Bild ist für den Speicher des Browsers zu groß. Andere Programme schließen und erneut versuchen, oder <code>tools/make_tiles.py</code> verwenden (<a href="#kacheln">Kapitel 9.6</a>).</dd>
       </dl>
 
       <h2 id="checkliste">18. Checkliste vor dem Veröffentlichen</h2>

@@ -4,7 +4,7 @@ Ein interaktiver Schulatlas für eigene Karten, Bilder und Inhalte. Er läuft im
 
 Die Funktionen orientieren sich am „Interaktiven Atlas“ von schulbuch.freytagberndt.com (siehe Analyse unten). Code, Karten und Texte sind komplett neu erstellt. Enthalten sind:
 - **Niederösterreich** mit physischer Karte (Relief), politischer Karte (Bezirke), stummer Karte mit Beschriftungsübung sowie Basiskarte und Luftbild (online), dazu 15 Pins mit Texten und Aufgaben
-- **Oberösterreich** als Online-Beispiel (basemap.at)
+- **Oberösterreich** und **Salzburg** ebenso mit physischer, politischer und stummer Karte (Vektordaten) sowie Online-Karten und Beispiel-Pins
 
 ```
 atlas/
@@ -12,8 +12,10 @@ atlas/
 ├── editor.html             Editor: Inhalte bearbeiten, Bilder hochladen, exportieren
 ├── anleitung.html          Anleitung für den Editor (mit Screenshots)
 ├── config/atlas-config.js  ALLE Inhalte: Regionen, Kartenblätter, Pins, Aufgaben, Quiz
-├── data/noe.js, salzburg.js  Kartendaten Niederösterreich und Salzburg (Grenzen, Bezirke, Flüsse, Seen, Orte, Berge)
+├── data/index.js           Liste der mitgelieferten Kartendaten
+├── data/noe.js, oberoesterreich.js, salzburg.js  Kartendaten (Grenzen, Bezirke, Flüsse, Seen, Orte, Berge) – werden erst beim Öffnen eines Blatts geladen
 ├── js/atlas.js, editor.js  Programmlogik (muss für neue Inhalte nicht geändert werden)
+├── js/georef.js            Einpassen eigener Kartenbilder über Passpunkte
 ├── css/                    Gestaltung (Farben über :root-Variablen)
 ├── assets/maps/            Relief, Kartenbilder, Vorschaubilder
 ├── assets/images/          Bilder für die Pin-Popups (derzeit Platzhalter-Illustrationen)
@@ -40,6 +42,10 @@ atlas/
 | Legende | Pro Kartenblatt; bei Vektorkarten automatisch aus den Ebenen |
 | Vollbild, Drucken, Mobil | Druckansicht ohne Bedienelemente; Smartphone- und Tablet-Ansicht |
 | Einbettung & Direktlinks | `index.html?embed=1#noe/stumm` |
+| **Eigene Karten einpassen** | Verlagskarten (JPG/PNG) über Passpunkte georeferenzieren – auch gedreht oder in Lambert-Projektion; danach gelten dieselben Pins wie auf allen Karten der Region |
+| **Eigenes Hintergrundbild** | Eigene (z. B. unbeschriftete) Karte unter den Ebenen einer Vektorkarte |
+| **Kacheln** | Sehr große Kartenbilder in 512-px-Kacheln zerlegen (im Editor oder mit `tools/make_tiles.py`) |
+| **GeoJSON-Import** | Eigene Vektordaten (Grenzen, Bezirke, Flüsse, Orte …) im Editor zu einem Kartendatensatz machen |
 
 ## Der Editor (`editor.html`)
 
@@ -50,6 +56,8 @@ Links die Inhalte (Allgemein, Kategorien, Regionen mit Kartenblättern und Pins)
 - **Pins**: Text, Bild, Aufgabe, Quizfrage eingeben. „Auf der Karte setzen“ und in die Vorschau klicken setzt die Position.
 - **Bilder hochladen**: Fotos für Pins, eigene Kartenbilder (Breite/Höhe werden übernommen), Vorschaubilder. Sie werden im Browser gespeichert und beim Export mitgepackt.
 - **Kartenblätter**: Art wählen; bei Vektorkarten Ebenen, Relief, „stumme Karte“, farbige Bezirke und Beschriftungsübungen einstellen; bei Online-Karten Dienst wählen und den Ausschnitt aus der Vorschau übernehmen.
+- **Eigene Kartenbilder**: Lage „ohne“ (Pixel), „Passpunkte“ (Ort aus der Liste wählen und im Bild anklicken; Abweichung je Punkt in km) oder „Bildränder“. Große Bilder per Knopf in Kacheln zerlegen.
+- **Kartendaten**: „+ Import“ legt aus GeoJSON-Dateien (WGS 84) einen eigenen Datensatz an, mit Feldzuordnung je Ebene und automatisch angelegten Kartenblättern (Karte, politisch, stumm mit Übungen). Er wird als `data/<key>.js` exportiert.
 - **Quiz**: Anzahl der Fragen, Toleranz, Fragetext global, pro Blatt und pro Pin.
 - **Speichern**: Der Entwurf wird automatisch im Browser gespeichert. „Prüfen & Exportieren“ zeigt fehlende Angaben und bietet:
   - **Komplettpaket (ZIP)** – der ganze Atlas mit deinen Inhalten, fertig zum Hochladen. Dafür den Editor über einen Webserver öffnen (siehe unten).
@@ -62,7 +70,12 @@ Der Editor ist für die Arbeit am Computer gedacht. Er speichert nichts auf dem 
 
 Alles steht in `config/atlas-config.js` (mit Kommentaren). Koordinaten: `lat`/`lng` für Vektor-, Online- und georeferenzierte Karten, `x`/`y` (Pixel von links oben) für eigene Bildkarten. Mit `index.html?edit=1` zeigt ein Klick in die Karte die Koordinaten.
 
-Weitere Bundesländer oder Länder: Für eine eigene Karte reicht ein Bild (`type: "image"`) oder eine Online-Karte. Vektorkarten erzeugt `tools/build_region_data.py` (siehe unten).
+Weitere Bundesländer oder Länder: Für eine eigene Karte reicht ein Bild (`type: "image"`) oder eine Online-Karte. Vektorkarten entstehen per GeoJSON-Import im Editor oder mit `tools/build_region_data.py` (siehe unten).
+
+Eigene Kartenbilder in der Konfiguration:
+- **Passpunkte**: `georef: { points: [{ name, x, y, lat, lng }, …] }` plus `width`/`height`. Aus mindestens 3 Punkten wird eine affine Abbildung Bild → Web-Mercator berechnet (kleinste Quadrate).
+- **Kacheln**: `src: "<ordner>/preview.jpg"`, `tiles: { path: "<ordner>", levels: K, size: 512 }`. Aufbau `<ordner>/<stufe>/<x>/<y>.jpg`, Stufe K = Originalgröße, Randkacheln als PNG. Erzeugen: `python3 tools/make_tiles.py karte.tif assets/maps/tiles/name` (Pillow).
+- **Hintergrund einer Vektorkarte**: `backgroundImage: { src, width, height, opacity, georef }` am Kartenblatt.
 
 ## Technische Voraussetzungen
 
@@ -83,13 +96,13 @@ Weitere Bundesländer oder Länder: Für eine eigene Karte reicht ein Bild (`typ
 
 ## Kartendaten (Vektorkarten) erzeugen
 
-Vektorkarten gibt es derzeit für **Niederösterreich** und **Salzburg**. Sie entstehen mit einem Skript und einer Einstellungsdatei pro Bundesland:
+Mitgeliefert sind **Niederösterreich**, **Oberösterreich** und **Salzburg**. Sie entstehen mit einem Skript und einer Einstellungsdatei pro Bundesland:
 
 ```bash
 python3 atlas/tools/build_region_data.py --region atlas/tools/regions/salzburg.json --cache ./geo-cache
 ```
 
-Das Skript lädt die Quelldaten herunter (beim ersten Lauf, danach aus dem Cache) und schreibt `data/<key>.js`, `assets/maps/<key>-relief.jpg` und zwei Vorschaubilder. Danach `<script src="data/<key>.js"></script>` in `index.html` und `editor.html` ergänzen. Im Editor steht das Gebiet dann bei „Kartendaten“ zur Auswahl.
+Das Skript lädt die Quelldaten herunter (beim ersten Lauf, danach aus dem Cache) und schreibt `data/<key>.js`, `assets/maps/<key>-relief.jpg` und zwei Vorschaubilder und trägt das Gebiet in `data/index.js` ein. Im Editor steht es dann bei „Kartendaten“ zur Auswahl; Atlas und Editor laden `data/<key>.js` erst, wenn ein Blatt es braucht.
 
 **Für ein weiteres Bundesland** legt man eine Einstellungsdatei an (Vorlage: `regions/salzburg.json`). Automatisch passieren Relief, Grenzen, Bezirke und große Flüsse. Von Hand festgelegt werden:
 - welche Orte auf die Karte kommen (Gemeindenamen wie bei Statistik Austria),

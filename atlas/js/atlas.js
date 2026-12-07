@@ -58,7 +58,22 @@
   function letters(i) { return String.fromCharCode(65 + i); }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-  function isPixel() { return !!S.sheet && S.sheet.type === "image" && !S.sheet.bounds; }
+  // Passpunkte eines Bildes (Blatt oder Hintergrundbild) -> affine Lage, null wenn weniger als 3
+  var georefCache = {};
+  function georefOf(o) {
+    if (!o || !o.georef || !window.AtlasGeoref) return null;
+    var key = JSON.stringify(o.georef.points || []);
+    if (!(key in georefCache)) georefCache[key] = window.AtlasGeoref.fit(o.georef.points);
+    return georefCache[key];
+  }
+  function isPixel() { return !!S.sheet && S.sheet.type === "image" && !S.sheet.bounds && !georefOf(S.sheet); }
+  // Eigenes Bild als Ebene: Passpunkte (gedreht/verzerrt) oder Bildränder (achsenparallel)
+  function imageLayer(o, opts) {
+    var g = georefOf(o);
+    if (g && o.width && o.height) return new window.AtlasGeoref.AffineOverlay(asset(o.src), o.width, o.height, g.affine, opts);
+    if (o.bounds) return L.imageOverlay(asset(o.src), o.bounds, opts);
+    return null;
+  }
   function isMap() { return !!S.sheet && ["image", "tiles", "vector"].indexOf(S.sheet.type) >= 0 && !sheetMissing(S.sheet); }
   function dataset() { return S.sheet && S.sheet.type === "vector" ? DATA[S.sheet.data] : null; }
 
@@ -131,7 +146,8 @@
     if (sh.backgroundImage && sh.backgroundImage.src) return asset(sh.backgroundImage.src);
     var ds = sh.type === "vector" && DATA[sh.data];
     if (ds && ds.background) return asset(ds.background.src);
-    if (sh.type === "vector" && !ds) return asset("assets/maps/" + sh.data + "-relief.jpg");
+    var shipped = (window.ATLAS_DATASETS || []).some(function (d) { return d.key === sh.data; });
+    if (sh.type === "vector" && !ds && shipped) return asset("assets/maps/" + sh.data + "-relief.jpg");
     if (sh.type === "tiles") return "assets/maps/thumb-online-karte.svg";
     return "";
   }
@@ -233,6 +249,7 @@
   // Liefert einen Hinweis, wenn dem Kartenblatt noch etwas Wesentliches fehlt (z. B. frisch im Editor angelegt)
   function sheetMissing(sh) {
     if (sh.type === "image" && !sh.src) return "Für dieses Kartenblatt ist noch kein Kartenbild hinterlegt.";
+    if (sh.type === "image" && georefOf(sh) && !(sh.width > 0 && sh.height > 0)) return "Für die Passpunkte fehlen Breite und Höhe des Kartenbildes.";
     if (sh.type === "image" && !sh.bounds && !(sh.width > 0 && sh.height > 0)) return "Für dieses Kartenbild fehlen Breite und Höhe.";
     if (sh.type === "picture" && !sh.src) return "Für dieses Blatt ist noch kein Bild hinterlegt.";
     if (sh.type === "tiles" && (!sh.url || !sh.center)) return "Für diese Online-Karte fehlen Kachel-Adresse oder Startpunkt.";
@@ -240,15 +257,36 @@
     return "";
   }
 
+  // Kacheln eines großen Kartenbildes: <path>/<stufe>/<x>/<y>.jpg, Stufe <levels> = Originalgröße,
+  // jede Stufe darunter halb so groß; Randkacheln sind PNG (durchsichtig außerhalb des Bildes)
+  function tileLayerFor(sheet, bounds) {
+    var t = sheet.tiles, TS = t.size || 512, K = t.levels;
+    var Layer = L.TileLayer.extend({
+      getTileUrl: function (c) {
+        var k = c.z + K, sc = Math.pow(2, k - K);
+        var w = Math.ceil(sheet.width * sc), h = Math.ceil(sheet.height * sc);
+        if (c.x < 0 || c.y < 0 || c.x * TS >= w || c.y * TS >= h) return L.Util.emptyImageUrl;
+        var edge = (c.x + 1) * TS > w || (c.y + 1) * TS > h;
+        return asset(t.path + "/" + k + "/" + c.x + "/" + c.y + "." + (edge ? "png" : t.ext || "jpg"));
+      }
+    });
+    return new Layer("", { tileSize: TS, minNativeZoom: -K, maxNativeZoom: 0, minZoom: -30, maxZoom: 30, noWrap: true,
+      bounds: bounds, keepBuffer: 1, attribution: sheet.attribution || "" });
+  }
+
   function setupMap(sheet) {
     var map, fitB = null;
     if (isPixel()) {
-      map = L.map("map", { crs: L.CRS.Simple, zoomControl: false, zoomSnap: 0.25, zoomDelta: 0.5, minZoom: -6, maxBoundsViscosity: 0.9 });
+      var tiled = sheet.tiles && sheet.tiles.path && sheet.tiles.levels >= 0;
+      // Gekachelte Karten: y wird von oben gezählt, damit die Kacheln genau am Bildrand beginnen
+      var crs = tiled ? L.extend({}, L.CRS.Simple, { transformation: new L.Transformation(1, 0, -1, sheet.height) }) : L.CRS.Simple;
+      map = L.map("map", { crs: crs, zoomControl: false, zoomSnap: 0.25, zoomDelta: 0.5, minZoom: -12, maxBoundsViscosity: 0.9 });
       fitB = L.latLngBounds([0, 0], [sheet.height, sheet.width]);
-      L.imageOverlay(asset(sheet.src), fitB, { attribution: sheet.attribution || "" }).addTo(map);
+      L.imageOverlay(asset(sheet.src), fitB, { attribution: tiled ? "" : sheet.attribution || "" }).addTo(map);
+      if (tiled) tileLayerFor(sheet, fitB).addTo(map);
       map.fitBounds(fitB, fitOpts());
       map.setMinZoom(map.getZoom());
-      map.setMaxZoom(map.getZoom() + (sheet.extraZoomLevels || 3));
+      map.setMaxZoom(Math.max(map.getZoom() + (sheet.extraZoomLevels || 3), tiled ? 1 : -99));
       map.setMaxBounds(fitB.pad(0.35));
     } else if (sheet.type === "tiles") {
       map = L.map("map", { zoomControl: false, minZoom: sheet.minZoom || 3, maxZoom: sheet.maxZoom || 18, maxBoundsViscosity: 0.8 });
@@ -276,8 +314,8 @@
       map = L.map("map", { zoomControl: false, zoomSnap: 0.25, zoomDelta: 0.5, maxBoundsViscosity: 0.8 });
       var outer;
       if (sheet.type === "image") {
-        outer = fitB = L.latLngBounds(sheet.bounds);
-        L.imageOverlay(asset(sheet.src), fitB, { attribution: sheet.attribution || "" }).addTo(map);
+        var ov = imageLayer(sheet, { attribution: sheet.attribution || "" }).addTo(map);
+        outer = fitB = ov.getBounds();
       } else {
         var ds = DATA[sheet.data];
         if (!ds) { hint("Kartendaten „" + sheet.data + "“ nicht gefunden (data/" + sheet.data + ".js eingebunden?).", 6000); ds = { layers: {}, bounds: [[46, 9], [49, 17]] }; }
@@ -351,8 +389,13 @@
     var ds = DATA[sheet.data] || { layers: {} }, map = S.map;
     var blank = !!sheet.blank;
     S.vec = { ds: ds, layers: {}, order: [], bg: null, bgOn: false, labelsOn: !blank, suppress: 0, features: [] };
-    if (ds.background && sheet.background !== false) {
-      S.vec.bg = L.imageOverlay(asset(ds.background.src), ds.background.bounds, { interactive: false, className: "relief" });
+    var own = sheet.backgroundImage && sheet.backgroundImage.src && imageLayer(sheet.backgroundImage, { interactive: false, className: "relief own-bg", opacity: sheet.backgroundImage.opacity || 1 });
+    if (own) {
+      S.vec.bg = own; S.vec.bgOwn = true; S.vec.bgLabel = sheet.backgroundImage.label || "Eigenes Kartenbild";
+      S.vec.bgOn = true;
+    } else if (ds.background && sheet.background !== false) {
+      S.vec.bg = imageLayer(ds.background, { interactive: false, className: "relief" });
+      S.vec.bgLabel = ds.background.label || "Relief";
       S.vec.bgOn = true;
     }
     var withBg = !!S.vec.bg;
@@ -443,7 +486,7 @@
       cb.addEventListener("change", function () { onchange(cb.checked); });
       menu.appendChild(el("label", { class: cls || "" }, [cb, label]));
     }
-    if (v.bg) row(v.ds.background.label || "Relief", v.bgOn, function (on) { v.bgOn = on; applyVector(); });
+    if (v.bg) row(v.bgLabel, v.bgOn, function (on) { v.bgOn = on; applyVector(); });
     v.order.slice().reverse().forEach(function (id) {
       var l = v.layers[id];
       row(l.def.label || id, l.on, function (on) { l.on = on; applyVector(); });
@@ -636,7 +679,7 @@
   function autoLegend() {
     var v = S.vec, out = [];
     if (!v) return out;
-    if (v.bg) out.push({ type: "gradient", label: "Höhe über dem Meer" });
+    if (v.bg && !v.bgOwn) out.push({ type: "gradient", label: "Höhe über dem Meer" });
     v.order.forEach(function (id) {
       var k = v.layers[id].def.kind;
       if (k === "border") out.push({ type: "border", label: "Landesgrenze" });
