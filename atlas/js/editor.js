@@ -10,7 +10,8 @@
 
   const $ = (s, r) => (r || document).querySelector(s);
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  const DATA = window.ATLAS_DATA || {};
+  window.ATLAS_DATA = window.ATLAS_DATA || {};
+  const DATA = window.ATLAS_DATA;
   const BASE = window.ATLAS_CONFIG ? clone(window.ATLAS_CONFIG) : { title: "Interaktiver Atlas", categories: {}, regions: [] };
   const DRAFT_KEY = "atlas-editor:draft";
   const DEFAULT_ICONS = { info: { symbol: "i", label: "Wissen" }, frage: { symbol: "?", label: "Rätsel" }, tipp: { symbol: "!", label: "Tipp" } };
@@ -700,7 +701,7 @@
   }
   async function zipFull(state) {
     const zip = new JSZip(), root = zip.folder("interaktiver-atlas");
-    const list = CORE.concat(Object.keys(DATA).map((k) => "data/" + k + ".js")).concat(assetPaths().filter((p) => !files[p]));
+    const list = CORE.concat(["data/index.js"]).concat(Object.keys(DATA).map((k) => "data/" + k + ".js").filter((p) => !files[p])).concat(assetPaths().filter((p) => !files[p]));
     const missing = [];
     let n = 0;
     for (const p of list) {
@@ -795,6 +796,20 @@
     cfg.regions.forEach((r) => { r.sheets = r.sheets || []; r.pins = r.pins || []; });
   }
 
+  // Kartendaten laden: mitgelieferte (data/index.js), in der Konfiguration verwendete und im Editor erzeugte
+  function loadScript(src) {
+    return new Promise((res) => { const sc = document.createElement("script"); sc.src = src; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); });
+  }
+  async function loadDatasets() {
+    const keys = new Set((window.ATLAS_DATASETS || []).map((d) => d.key));
+    cfg.regions.forEach((r) => r.sheets.forEach((s) => { if (s.type === "vector" && s.data) keys.add(s.data); }));
+    Object.keys(files).forEach((p) => { const m = p.match(/^data\/(.+)\.js$/); if (m) keys.add(m[1]); });
+    for (const k of keys) {
+      if (files["data/" + k + ".js"]) { delete DATA[k]; await loadScript(resolve("data/" + k + ".js")); }
+      else if (!DATA[k]) await loadScript("data/" + k + ".js");
+    }
+  }
+
   // ------------------------------------------------------------------ Start
   async function start() {
     const draft = ls.get(DRAFT_KEY);
@@ -802,6 +817,7 @@
     normalize();
     if (draft && draft.saved) $("#ed-status").textContent = "Entwurf vom " + new Date(draft.saved).toLocaleString("de-AT") + " geladen.";
     files = (await idbAll()) || {};
+    await loadDatasets();
     frame = $("#preview");
     renderTree();
     renderForm();

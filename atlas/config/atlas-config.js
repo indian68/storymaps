@@ -23,7 +23,7 @@
  */
 window.ATLAS_CONFIG = {
   title: "Interaktiver Atlas",
-  subtitle: "Niederösterreich und Salzburg – digitales Kartenmaterial",
+  subtitle: "Niederösterreich, Oberösterreich und Salzburg – digitales Kartenmaterial",
   theme: { accent: "#1f5f99" },
 
   // Pin-Kategorien (Farbe = Pinfarbe, Label = Anzeige im Filter/Legende)
@@ -227,6 +227,125 @@ window.ATLAS_CONFIG = {
       ]
     },
 
+    // ------------------------------------------------------------------ Oberösterreich
+    {
+      id: "ooe",
+      name: "Oberösterreich",
+      description: "Physisch, politisch, stumme Karte, online",
+      sheets: [
+        {
+          id: "physisch",
+          label: "Physische Karte",
+          type: "vector",
+          data: "oberoesterreich",
+          layers: ["nachbarn", "seen", "fluesse", "land", "gipfel", "landschaften", "orte", "nachbarnamen"],
+          grid: { cols: 8, rows: 6 }
+        },
+        {
+          id: "politisch",
+          label: "Politische Karte",
+          type: "vector",
+          data: "oberoesterreich",
+          background: false,
+          districtFill: true,
+          thumb: "assets/maps/oberoesterreich-thumb-politisch.svg",
+          layers: ["nachbarn", "seen", "bezirke", "fluesse", "land", "orte", "nachbarnamen"],
+          grid: { cols: 8, rows: 6 },
+          quiz: { pins: false, layers: ["orte"], minRank: 2, prompt: "Wo liegt der Bezirkshauptort {name}?" }
+        },
+        {
+          id: "stumm",
+          label: "Stumme Karte",
+          type: "vector",
+          data: "oberoesterreich",
+          blank: true,
+          pins: false,
+          thumb: "assets/maps/oberoesterreich-thumb-stumm.svg",
+          layers: ["nachbarn", "seen", "bezirke", "fluesse", "land", "gipfel", "landschaften", "orte"],
+          hiddenLayers: ["bezirke"],
+          grid: { cols: 8, rows: 6 },
+          quiz: { pins: false, layers: ["orte", "gipfel"], minRank: 2 },
+          exercise: {
+            sets: [
+              { label: "Städte", layer: "orte", minRank: 2 },
+              { label: "Weitere Orte", layer: "orte" },
+              { label: "Flüsse", layer: "fluesse" },
+              { label: "Seen", layer: "seen" },
+              { label: "Berge", layer: "gipfel" },
+              { label: "Viertel und Landschaften", layer: "landschaften" },
+              { label: "Bezirke", layer: "bezirke" }
+            ]
+          }
+        },
+        {
+          id: "karte",
+          label: "Basiskarte (online)",
+          type: "tiles",
+          thumb: "assets/maps/thumb-online-karte.svg",
+          url: "https://mapsneu.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png",
+          attribution: 'Grundkarte: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0)',
+          fallbackUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          fallbackAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+          center: [48.12, 13.95], zoom: 8, minZoom: 7, maxZoom: 16,
+          bounds: [[47.4611, 12.7492], [48.7726, 14.9922]],
+          grid: { cols: 8, rows: 6 },
+          legend: [{ type: "note", label: "Kartengrundlage: basemap.at – Verwaltungsgrundkarte von Österreich." }]
+        },
+        {
+          id: "orthofoto",
+          label: "Luftbild (online)",
+          type: "tiles",
+          thumb: "assets/maps/thumb-online-orthofoto.svg",
+          url: "https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg",
+          attribution: 'Orthofoto: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0)',
+          center: [48.12, 13.95], zoom: 8, minZoom: 7, maxZoom: 18,
+          bounds: [[47.4611, 12.7492], [48.7726, 14.9922]],
+          grid: { cols: 8, rows: 6 },
+          legend: [{ type: "note", label: "Luftbild (Orthofoto) mit 30 cm Bodenauflösung: basemap.at." }]
+        }
+      ],
+      pins: [
+        {
+          category: "kultur", icon: "info", name: "Linz", lat: 48.3059, lng: 14.2862,
+          title: "Linz: Landeshauptstadt an der Donau",
+          text: "Linz ist die Landeshauptstadt von Oberösterreich und liegt direkt an der Donau. Die Stadt ist ein wichtiger Standort für Industrie, Technik und Kultur.",
+          image: "assets/images/stadt.svg", credit: "Platzhalter-Illustration"
+        },
+        {
+          category: "natur", icon: "frage", name: "Schlögener Schlinge", lat: 48.4239, lng: 13.8697,
+          title: "Schlögener Schlinge: Die Donau macht kehrt",
+          text: "Hier muss die Donau um einen harten Granitrücken herumfließen und ändert dabei fast vollständig ihre Richtung.",
+          image: "assets/images/fluss.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Warum fließt die Donau hier nicht einfach geradeaus?", answer: "Das harte Gestein (Granit) ist schwer abzutragen – der Fluss weicht aus." }
+        },
+        {
+          category: "natur", icon: "tipp", name: "Traunsee", lat: 47.87, lng: 13.80,
+          title: "Traunsee: Tief, tiefer, am tiefsten",
+          text: "Der Traunsee ist mit rund 191 m der tiefste See Österreichs. Am Ufer liegen Gmunden und Ebensee, darüber erhebt sich der Traunstein.",
+          image: "assets/images/see.svg", credit: "Platzhalter-Illustration"
+        },
+        {
+          category: "natur", icon: "info", name: "Dachstein", lat: 47.4753, lng: 13.6064,
+          title: "Hoher Dachstein: Der höchste Berg Oberösterreichs",
+          text: "Der Hohe Dachstein ist 2995 m hoch. Auf seiner Nordseite liegen Gletscher, die durch die Erwärmung des Klimas immer kleiner werden.",
+          image: "assets/images/berge.svg", credit: "Platzhalter-Illustration"
+        },
+        {
+          category: "wirtschaft", icon: "frage", name: "Hallstatt", lat: 47.5622, lng: 13.6493,
+          title: "Hallstatt: Salz seit Jahrtausenden",
+          text: "Im Salzberg über Hallstatt wird seit Jahrtausenden Salz abgebaut. Die Region Hallstatt-Dachstein/Salzkammergut ist UNESCO-Welterbe.",
+          image: "assets/images/salz.svg", credit: "Platzhalter-Illustration",
+          task: { question: "Wofür brauchte man Salz früher besonders dringend?", answer: "Zum Haltbarmachen von Lebensmitteln (z. B. Fleisch und Fisch)." }
+        },
+        {
+          category: "kultur", icon: "tipp", name: "Steyr", lat: 48.0427, lng: 14.4213,
+          title: "Steyr: Stadt an zwei Flüssen",
+          text: "Die Altstadt von Steyr liegt dort, wo die Steyr in die Enns mündet. Die Wasserkraft der Flüsse war früher wichtig für Schmieden und Eisenverarbeitung.",
+          image: "assets/images/stadt.svg", credit: "Platzhalter-Illustration"
+        }
+      ]
+    },
+
     // ------------------------------------------------------------------ Salzburg
     {
       id: "salzburg",
@@ -332,81 +451,6 @@ window.ATLAS_CONFIG = {
           text: "Der Nationalpark Hohe Tauern ist der größte Nationalpark der Alpen. Er liegt in Salzburg, Kärnten und Tirol und schützt Gletscher, Almen und Tiere wie Steinbock und Bartgeier.",
           image: "assets/images/wald.svg", credit: "Platzhalter-Illustration",
           quizQuestion: "Wo liegt der Nationalpark {name}?"
-        }
-      ]
-    },
-
-    // ------------------------------------------------------------------ Oberösterreich (online)
-    {
-      id: "ooe-online",
-      name: "Oberösterreich",
-      description: "Online-Karte (basemap.at)",
-      sheets: [
-        {
-          id: "karte",
-          label: "Basiskarte",
-          type: "tiles",
-          thumb: "assets/maps/thumb-online-karte.svg",
-          url: "https://mapsneu.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png",
-          attribution: 'Grundkarte: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0)',
-          fallbackUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-          fallbackAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-          center: [48.12, 13.95], zoom: 8, minZoom: 7, maxZoom: 16,
-          bounds: [[47.4611, 12.7492], [48.7726, 14.9922]],
-          grid: { cols: 8, rows: 6 },
-          legend: [{ type: "note", label: "Kartengrundlage: basemap.at – Verwaltungsgrundkarte von Österreich." }]
-        },
-        {
-          id: "orthofoto",
-          label: "Luftbild",
-          type: "tiles",
-          thumb: "assets/maps/thumb-online-orthofoto.svg",
-          url: "https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg",
-          attribution: 'Orthofoto: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0)',
-          center: [48.12, 13.95], zoom: 8, minZoom: 7, maxZoom: 18,
-          bounds: [[47.4611, 12.7492], [48.7726, 14.9922]],
-          grid: { cols: 8, rows: 6 },
-          legend: [{ type: "note", label: "Luftbild (Orthofoto) mit 30 cm Bodenauflösung: basemap.at." }]
-        }
-      ],
-      pins: [
-        {
-          category: "kultur", icon: "info", name: "Linz", lat: 48.3059, lng: 14.2862,
-          title: "Linz: Landeshauptstadt an der Donau",
-          text: "Linz ist die Landeshauptstadt von Oberösterreich und liegt direkt an der Donau. Die Stadt ist ein wichtiger Standort für Industrie, Technik und Kultur.",
-          image: "assets/images/stadt.svg", credit: "Platzhalter-Illustration"
-        },
-        {
-          category: "natur", icon: "frage", name: "Schlögener Schlinge", lat: 48.4239, lng: 13.8697,
-          title: "Schlögener Schlinge: Die Donau macht kehrt",
-          text: "Hier muss die Donau um einen harten Granitrücken herumfließen und ändert dabei fast vollständig ihre Richtung.",
-          image: "assets/images/fluss.svg", credit: "Platzhalter-Illustration",
-          task: { question: "Warum fließt die Donau hier nicht einfach geradeaus?", answer: "Das harte Gestein (Granit) ist schwer abzutragen – der Fluss weicht aus." }
-        },
-        {
-          category: "natur", icon: "tipp", name: "Traunsee", lat: 47.87, lng: 13.80,
-          title: "Traunsee: Tief, tiefer, am tiefsten",
-          text: "Der Traunsee ist mit rund 191 m der tiefste See Österreichs. Am Ufer liegen Gmunden und Ebensee, darüber erhebt sich der Traunstein.",
-          image: "assets/images/see.svg", credit: "Platzhalter-Illustration"
-        },
-        {
-          category: "natur", icon: "info", name: "Dachstein", lat: 47.4753, lng: 13.6064,
-          title: "Hoher Dachstein: Der höchste Berg Oberösterreichs",
-          text: "Der Hohe Dachstein ist 2995 m hoch. Auf seiner Nordseite liegen Gletscher, die durch die Erwärmung des Klimas immer kleiner werden.",
-          image: "assets/images/berge.svg", credit: "Platzhalter-Illustration"
-        },
-        {
-          category: "wirtschaft", icon: "frage", name: "Hallstatt", lat: 47.5622, lng: 13.6493,
-          title: "Hallstatt: Salz seit Jahrtausenden",
-          text: "Im Salzberg über Hallstatt wird seit Jahrtausenden Salz abgebaut. Die Region Hallstatt-Dachstein/Salzkammergut ist UNESCO-Welterbe.",
-          image: "assets/images/salz.svg", credit: "Platzhalter-Illustration",
-          task: { question: "Wofür brauchte man Salz früher besonders dringend?", answer: "Zum Haltbarmachen von Lebensmitteln (z. B. Fleisch und Fisch)." }
-        },
-        {
-          category: "kultur", icon: "tipp", name: "Steyr", lat: 48.0427, lng: 14.4213,
-          title: "Steyr: Stadt an zwei Flüssen",
-          text: "Die Altstadt von Steyr liegt dort, wo die Steyr in die Enns mündet. Die Wasserkraft der Flüsse war früher wichtig für Schmieden und Eisenverarbeitung.",
-          image: "assets/images/stadt.svg", credit: "Platzhalter-Illustration"
         }
       ]
     }

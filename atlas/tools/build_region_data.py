@@ -435,11 +435,13 @@ def main():
                 if len(seg) >= 2:
                     big.append((R["big_rivers"][nm], seg))
     stop = np.zeros((H2, W2), bool)
+    sb = max(1, int(round(R.get("big_river_buffer_km", 2.0) * 1000 / (cell * f))))   # Stoppbereich um große Flüsse
     for _, seg in big:
         for (lo1, la1), (lo2, la2) in zip(seg, seg[1:]):
             for t in np.linspace(0, 1, 30):
                 r, c = ll2cell(la1 + (la2 - la1) * t, lo1 + (lo2 - lo1) * t)
-                stop[max(0, r - 4):r + 5, max(0, c - 4):c + 5] = True
+                if 0 <= r < H2 and 0 <= c < W2:   # Punkte außerhalb überspringen (negative Indizes!)
+                    stop[max(0, r - sb):r + sb + 1, max(0, c - sb):c + sb + 1] = True
 
     river_feats = []
     used = set()  # Zellen bereits gezeichneter Flüsse: Nebenflüsse enden an der Mündung
@@ -466,14 +468,17 @@ def main():
             cur = nxt; upstream.append(cur)
         downstream = []
         cur = start
+        end = "Kartenrand"
         for _ in range(5000):
             d = downf[cur]
             if d < 0:
                 break
             cur = d
             downstream.append(cur)
-            if stop.ravel()[cur] or cur in used:
-                break
+            if stop.ravel()[cur]:
+                end = "großer Fluss"; break
+            if cur in used:
+                end = "Mündung"; break
         path = list(reversed(upstream)) + downstream
         used.update(path)
         pts = [((i % W2 + 0.5) * f, (i // W2 + 0.5) * f) for i in path]
@@ -492,7 +497,9 @@ def main():
         lp = min(coords, key=lambda q: km_dist(tla, tlo, q[1], q[0]))
         river_feats.append({"type": "Feature", "properties": {"name": name, "rank": rank, "lp": [lp[1], lp[0]] if R.get("label_at_anchor") else [coords[len(coords) // 2][1], coords[len(coords) // 2][0]]},
                             "geometry": {"type": "LineString", "coordinates": coords}})
-        print(f"Fluss  {name:16s} Punkte {len(coords):4d}  Einzugsgebiet am Ankerpunkt ~{area:6.0f} km²")
+        ela, elo = to_ll(((path[-1] % W2) + 0.5) * f, ((path[-1] // W2) + 0.5) * f)
+        print(f"Fluss  {name:16s} Punkte {len(coords):4d}  Einzugsgebiet am Ankerpunkt ~{area:6.0f} km², "
+              f"flussab {len(downstream)} Schritte bis {end} ({ela:.3f}, {elo:.3f})")
 
     def nearest_on(seg, la, lo):
         best_, bd = None, 1e9
@@ -569,7 +576,8 @@ def main():
     for ft, col in zip(bz, colors):
         raw_name = ft["properties"]["name"]
         bezirk_feats.append({"type": "Feature", "properties": {
-            "name": R.get("bezirk_names", {}).get(raw_name, raw_name), "city": raw_name.endswith("(Stadt)"),
+            "name": R.get("bezirk_names", {}).get(raw_name, raw_name),
+            "city": raw_name.endswith("(Stadt)") or raw_name.startswith("Stadt "),   # Statutarstadt (beide Schreibweisen)
             "c": col, "lp": label_point(ft["geometry"])}, "geometry": round_geom(ft["geometry"])})
     print("Bezirke:", len(bezirk_feats), "Farben:", max(colors) + 1)
 
@@ -616,6 +624,21 @@ def main():
         fh.write(";\n")
     print("Daten:", os.path.getsize(out) // 1024, "KB")
     write_thumbs(data, KEY)
+    register_dataset(KEY, R["name"])
+
+
+def register_dataset(key, name):
+    """Trägt den Datensatz in data/index.js ein (Liste für den Editor)."""
+    path = os.path.join(ATLAS, "data", "index.js")
+    items = []
+    if os.path.exists(path):
+        txt = open(path, encoding="utf-8").read()
+        items = json.loads(txt.split("=", 1)[1].strip().rstrip(";"))
+    items = [i for i in items if i["key"] != key] + [{"key": key, "name": name}]
+    items.sort(key=lambda i: i["name"])
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("/* Mitgelieferte Kartendaten (data/<key>.js) – wird von tools/build_region_data.py gepflegt. */\n")
+        fh.write("window.ATLAS_DATASETS = " + json.dumps(items, ensure_ascii=False, indent=2) + ";\n")
 
 
 def write_thumbs(data, key):

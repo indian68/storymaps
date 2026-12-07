@@ -1,0 +1,66 @@
+{
+  "key": "oberoesterreich",
+  "name": "Oberösterreich",
+  "state_iso": "4",
+  "margin": [0.16, 0.09],
+  "hypso": [[250, [169, 207, 143]], [400, [196, 222, 160]], [600, [227, 231, 173]], [900, [238, 220, 162]],
+            [1300, [224, 192, 138]], [1700, [203, 163, 120]], [2100, [180, 144, 116]], [2500, [196, 187, 179]],
+            [3000, [240, 238, 236]]],
+  "relief_exaggeration": 1.5,
+  "label_at_anchor": true,
+  "vary_colors": false,
+  "seats": {
+    "Linz": ["Linz", 3],
+    "Steyr": ["Steyr", 2], "Wels": ["Wels", 2], "Braunau am Inn": ["Braunau", 2], "Eferding": ["Eferding", 2],
+    "Freistadt": ["Freistadt", 2], "Gmunden": ["Gmunden", 2], "Grieskirchen": ["Grieskirchen", 2],
+    "Kirchdorf an der Krems": ["Kirchdorf", 2], "Perg": ["Perg", 2], "Ried im Innkreis": ["Ried", 2],
+    "Rohrbach-Berg": ["Rohrbach", 2], "Schärding": ["Schärding", 2], "Vöcklabruck": ["Vöcklabruck", 2],
+    "Traun": ["Traun", 1], "Leonding": ["Leonding", 1], "Enns": ["Enns", 1], "Bad Ischl": ["Bad Ischl", 1],
+    "Hallstatt": ["Hallstatt", 1], "Mondsee": ["Mondsee", 1], "St. Wolfgang im Salzkammergut": ["St. Wolfgang", 1],
+    "Attnang-Puchheim": ["Attnang-Puchheim", 1], "Windischgarsten": ["Windischgarsten", 1],
+    "Bad Leonfelden": ["Bad Leonfelden", 1], "Ebensee am Traunsee": ["Ebensee", 1], "Mattighofen": ["Mattighofen", 1]
+  },
+  "extra_places": [],
+  "bezirk_names": {
+    "Stadt Linz": "Linz", "Stadt Steyr": "Steyr", "Stadt Wels": "Wels", "Ried": "Ried im Innkreis",
+    "Braunau": "Braunau am Inn", "Kirchdorf": "Kirchdorf an der Krems"
+  },
+  "peaks": [
+    ["Hoher Dachstein", 47.4753, 13.6064, 2995], ["Großer Priel", 47.7176, 14.0631, 2515],
+    ["Großer Pyhrgas", 47.6452, 14.3800, 2244], ["Schafberg", 47.7764, 13.4339, 1783],
+    ["Traunstein", 47.8722, 13.8344, 1691], ["Plöckenstein", 48.7745, 13.8517, 1379]
+  ],
+  "peak_tolerance": 140,
+  "peak_radius": 10,
+  "lake_search_radius": 30,
+  "rivers": [
+    ["Traun", 48.160, 14.030, 40, 2],
+    ["Enns", 48.040, 14.420, 40, 3],
+    ["Steyr", 47.970, 14.265, 40],
+    ["Krems", 48.053, 14.130, 40],
+    ["Ager", 48.050, 13.780, 40],
+    ["Vöckla", 48.000, 13.480, 40],
+    ["Mattig", 48.100, 13.150, 40],
+    ["Große Mühl", 48.488, 14.000, 40],
+    ["Aist", 48.270, 14.580, 40],
+    ["Salzach", 48.160, 12.830, 40]
+  ],
+  "big_rivers": {"Donau": "Donau", "Inn": "Inn"},
+  "big_labels": {"Donau": [[48.30, 14.10], [48.45, 13.85]], "Inn": [[48.30, 13.20]]},
+  "big_rank3": ["Donau", "Inn"],
+  "ne_lakes": {},
+  "dem_lakes": [
+    ["Attersee", 47.870, 13.540, 469, 2], ["Traunsee", 47.860, 13.800, 423, 2],
+    ["Mondsee", 47.820, 13.370, 481], ["Wolfgangsee", 47.745, 13.420, 538, 4],
+    ["Hallstätter See", 47.580, 13.660, 508, 2], ["Irrsee", 47.910, 13.300, 553, 2]
+  ],
+  "regions": [
+    ["Innviertel", 48.20, 13.35], ["Hausruckviertel", 48.12, 13.82], ["Mühlviertel", 48.50, 14.35],
+    ["Traunviertel", 47.82, 14.10], ["Salzkammergut", 47.66, 13.62]
+  ],
+  "context_labels": [
+    ["DEUTSCHLAND", 48.35, 13.10, "out"], ["TSCHECHIEN", 48.85, 14.30, "out"],
+    ["NIEDERÖSTERREICH", 48.10, 14.75, "3"], ["STEIERMARK", 47.50, 14.20, "6"], ["SALZBURG", 47.80, 13.10, "5"]
+  ],
+  "neighbor_states": ["3", "5", "6"]
+}

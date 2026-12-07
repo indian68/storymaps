@@ -14,7 +14,8 @@
   "use strict";
 
   var CFG = window.ATLAS_CONFIG;
-  var DATA = window.ATLAS_DATA || {};
+  window.ATLAS_DATA = window.ATLAS_DATA || {};
+  var DATA = window.ATLAS_DATA;
   var ASSETS = {};
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
@@ -127,8 +128,10 @@
   function sheetThumb(sh) {
     if (sh.thumb) return asset(sh.thumb);
     if (sh.src) return asset(sh.src);
+    if (sh.backgroundImage && sh.backgroundImage.src) return asset(sh.backgroundImage.src);
     var ds = sh.type === "vector" && DATA[sh.data];
     if (ds && ds.background) return asset(ds.background.src);
+    if (sh.type === "vector" && !ds) return asset("assets/maps/" + sh.data + "-relief.jpg");
     if (sh.type === "tiles") return "assets/maps/thumb-online-karte.svg";
     return "";
   }
@@ -140,7 +143,7 @@
       list.appendChild(el("button", {
         class: "sheet", role: "tab", "data-sheet": sh.id, "aria-selected": "false",
         onclick: function () { location.hash = hashFor(S.region.id, sh.id); }
-      }, [sheetThumb(sh) ? el("img", { src: sheetThumb(sh), alt: "", loading: "lazy" }) : el("i", { class: "thumb-empty" }), el("span", { text: sh.label })]));
+      }, [sheetThumb(sh) ? el("img", { src: sheetThumb(sh), alt: "", loading: "lazy", onerror: function () { this.replaceWith(el("i", { class: "thumb-empty" })); } }) : el("i", { class: "thumb-empty" }), el("span", { text: sh.label })]));
     });
   }
 
@@ -157,8 +160,30 @@
     post({ type: "atlas:route", region: region.id, sheet: sheet.id });
   }
 
+  // ------------------------------------------------------------------ Kartendaten bei Bedarf laden
+  // data/<key>.js wird erst geladen, wenn ein Kartenblatt sie braucht (funktioniert auch per Doppelklick).
+  var dataLoading = {};
+  function ensureData(key, cb) {
+    if (!key || DATA[key]) { cb(); return; }
+    if (dataLoading[key]) { dataLoading[key].push(cb); return; }
+    dataLoading[key] = [cb];
+    var sc = document.createElement("script");
+    sc.src = asset("data/" + key + ".js");
+    sc.onload = sc.onerror = function () {
+      DATA = window.ATLAS_DATA || {};
+      var cbs = dataLoading[key]; delete dataLoading[key];
+      cbs.forEach(function (f) { f(); });
+    };
+    document.head.appendChild(sc);
+  }
+
   // ------------------------------------------------------------------ Kartenblatt laden
   function loadSheet(sheet) {
+    if (sheet.type === "vector" && !DATA[sheet.data]) {
+      ensureData(sheet.data, function () { if (S.pendingSheet === sheet) { S.pendingSheet = null; loadSheet(sheet); } });
+      S.pendingSheet = sheet;
+      return;
+    }
     stopQuiz(true);
     stopExercise(true);
     setDrawMode(null);
@@ -1398,7 +1423,12 @@
       CFG = m.config;
       Object.keys(ASSETS).forEach(function (k) { if (/^blob:/.test(ASSETS[k])) URL.revokeObjectURL(ASSETS[k]); });
       ASSETS = {};
-      Object.keys(m.assets || {}).forEach(function (k) { ASSETS[k] = URL.createObjectURL(m.assets[k]); });
+      Object.keys(m.assets || {}).forEach(function (k) {
+        ASSETS[k] = URL.createObjectURL(m.assets[k]);
+        // im Editor erzeugte Kartendaten: beim nächsten Gebrauch neu laden
+        var dm = k.match(/^data\/(.+)\.js$/);
+        if (dm) delete DATA[dm[1]];
+      });
       if (!CFG || !CFG.regions || !CFG.regions.length) { document.title = "Keine Regionen"; return; }
       if (!S.inited) { init(); return; }
       applyTheme();
